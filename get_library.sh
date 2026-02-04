@@ -183,7 +183,9 @@ echo "Success."
 
 # Determine make command
 if [ -z "$MAKE_COMMAND" ] ; then
-  NPROC=`nproc`
+  if [ -z "$NPROC" -a ! -z "`which nproc`" ] ; then
+    NPROC=`nproc`
+  fi
   if [ -z "$NPROC" ] ; then
     # Check for sysctl, OSX
     SYSCTL=`which sysctl`
