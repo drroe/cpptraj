@@ -6,12 +6,6 @@
 \origin unavailable
 \textclass article
 \begin_preamble
-% Added by lyx2lyx
-%% Variable width box for table cells
-\newenvironment{cellvarwidth}[1][t]
-    {\begin{varwidth}[#1]{\linewidth}}
-    {\@finalstrut\@arstrutbox\end{varwidth}}
-% Added by lyx2lyx
 \usepackage{varwidth}
 \end_preamble
 \use_default_options true
@@ -16690,7 +16684,11 @@ parmresinfo
 
 \end_inset
 
- [parm <name> | parmindex <#> | <#>] <mask> [short [maxwidth <#res>]]
+ [parm <name> | parmindex <#> | <#>] <mask>
+\end_layout
+
+\begin_layout LyX-Code
+        [short {nucleic|[maxwidth <#res>] [groupsize <#res>]}]
 \end_layout
 
 \begin_layout LyX-Code
@@ -16742,6 +16740,19 @@ parmindex
 \end_inset
 
 <#res>] Max # of residues to print in one line (default 50).
+\end_layout
+
+\begin_layout Description
+[groupsize
+\begin_inset space ~
+\end_inset
+
+<#res>] Max # of residues to put in a group (default 10).
+\end_layout
+
+\begin_layout Description
+[nucleic] Do a printout suitable for nucleic acid residues (maxwidth 45,
+ groupsize 3).
 \end_layout
 
 \end_deeper
@@ -20918,36 +20929,11 @@ Calculate the dihedral angle using four points.
 \begin_inset Text
 
 \begin_layout Plain Layout
-\begin_inset ERT
-status collapsed
-
-\begin_layout Plain Layout
-
-
-\backslash
-begin{cellvarwidth}
-\end_layout
-
-\end_inset
-
-dihrms
+dihrms, 
 \end_layout
 
 \begin_layout Plain Layout
 dihedralrms
-\begin_inset ERT
-status collapsed
-
-\begin_layout Plain Layout
-
-
-\backslash
-end{cellvarwidth}
-\end_layout
-
-\end_inset
-
-
 \end_layout
 
 \end_inset
@@ -23555,15 +23541,15 @@ atomicfluct
 
 \end_inset
 
- [<name>] [out <filename>] [<mask>] [byres [pdbres] | byatom | bymask]
+ [<name>] [out <filename>] [<mask>] [bfactor] [calcadp [adpout <file>]]
 \end_layout
 
 \begin_layout LyX-Code
-            [bfactor] [calcadp [adpout <file>]]
+        	[{byres [pdbres] [resrange <range>] | byatom | bymask}]
 \end_layout
 
 \begin_layout LyX-Code
-            [start <start>] [stop <stop>] [offset <offset>]
+        	[start <start>] [stop <stop>] [offset <offset>]
 \begin_inset Separator latexpar
 \end_inset
 
@@ -23588,23 +23574,6 @@ out
 \end_layout
 
 \begin_layout Description
-byres [pdbres] Output the average (mass-weighted) fluctuation by residue.
- If 'pdbres' is specified, the original residue numbering will be used.
-\end_layout
-
-\begin_layout Description
-bymask Output the average (mass-weighted) fluctuation for all atoms in <mask>.
-\end_layout
-
-\begin_layout Description
-byatom
-\begin_inset space ~
-\end_inset
-
-(default) Output the fluctuation by atom.
-\end_layout
-
-\begin_layout Description
 [bfactor] Calculate atomic positional fluctuations squared and weight by
  
 \begin_inset Formula $\frac{8}{3}\pi^{2}$
@@ -23625,6 +23594,39 @@ graphic B-factors.
 
 <file>]] Calculate anisotropic displacement parameters and optionally output
  them to <file>.
+\end_layout
+
+\begin_layout Description
+byres [pdbres] Output the average (mass-weighted) fluctuation by residue.
+\end_layout
+
+\begin_deeper
+\begin_layout Description
+pdbres If specified, the original residue numbering will be used.
+\end_layout
+
+\begin_layout Description
+resrange
+\begin_inset space ~
+\end_inset
+
+<range> Calculate fluctuations for residues in the given range argument.
+ The residues selected by <mask> must be a subset of residues specified
+ with <range>.
+ Unselected residues will get a fluctuation of 0.0.
+\end_layout
+
+\end_deeper
+\begin_layout Description
+bymask Output the average (mass-weighted) fluctuation for all atoms in <mask>.
+\end_layout
+
+\begin_layout Description
+byatom
+\begin_inset space ~
+\end_inset
+
+(default) Output the fluctuation by atom.
 \end_layout
 
 \begin_layout Description
@@ -38478,7 +38480,7 @@ radial
 \end_layout
 
 \begin_layout LyX-Code
-       [noimage]
+       [noimage] [mass]
 \end_layout
 
 \begin_layout LyX-Code
@@ -38537,6 +38539,11 @@ mask2>] (Optional) If specified calculate RDF of all atoms in <solvent mask1>
 \end_layout
 
 \begin_layout Description
+[mass] Use center of mass for centerX/byresX/bymolX keywords, otherwise
+ use geometric center.
+\end_layout
+
+\begin_layout Description
 [density
 \begin_inset space ~
 \end_inset
@@ -38581,13 +38588,13 @@ ame>).
 \end_layout
 
 \begin_layout Description
-[center1] Calculate RDF from geometric center of atoms in <solvent mask1>
- to all atoms in <solute mask2>.
+[center1] Calculate RDF from center of atoms in <solvent mask1> to all atoms
+ in <solute mask2>.
 \end_layout
 
 \begin_layout Description
-[center2] Calculate RDF from geometric center of atoms in <solute mask2>
- to all atoms in <solvent mask1>.
+[center2] Calculate RDF from center of atoms in <solute mask2> to all atoms
+ in <solvent mask1>.
 \end_layout
 
 \begin_layout Description
@@ -38599,28 +38606,24 @@ ame>).
 \begin_inset space ~
 \end_inset
 
-<x>,<y>,<z>] Calculate RDF from center of atoms in <solvent mask1> to point
+<x>,<y>,<z>] Calculate RDF from atoms selected by <solvent mask1> to point
  specified by <x> <y> and <z> (in Ang.).
 \end_layout
 
 \begin_layout Description
-[byres1] Calculate using the centers of mass of each residue in the first
- mask.
+[byres1] Calculate using the centers of each residue in the first mask.
 \end_layout
 
 \begin_layout Description
-[bymol1] Calculate using the centers of mass of each molecule in the first
- mask.
+[bymol1] Calculate using the centers of each molecule in the first mask.
 \end_layout
 
 \begin_layout Description
-[byres2] Calculate using the centers of mass of each residue in the second
- mask.
+[byres2] Calculate using the centers of each residue in the second mask.
 \end_layout
 
 \begin_layout Description
-[bymol2] Calculate using the centers of mass of each molecule in the second
- mask.
+[bymol2] Calculate using the centers of each molecule in the second mask.
 \end_layout
 
 \begin_layout Standard
@@ -38691,6 +38694,41 @@ center2
 nointramol
 \series default
  keyword.
+ If 
+\series bold
+byresX
+\series default
+ or 
+\series bold
+bymolX
+\series default
+ are specified, distances will be between the centers of residues/molecules
+ selected by 
+\series bold
+<solvent mask1>
+\series default
+ or 
+\series bold
+<solute mask2>
+\series default
+.
+ If 
+\series bold
+mass
+\series default
+ is specified use the centers of mass for 
+\series bold
+centerX
+\series default
+/
+\series bold
+byresX
+\series default
+/
+\series bold
+bymolX
+\series default
+, otherwise use geometric center.
 \end_layout
 
 \begin_layout Standard
@@ -55195,7 +55233,8 @@ vectormath vec1 <vecname1> vec2 <vecname2> [out <filename>] [norm] [name
 \end_layout
 
 \begin_layout LyX-Code
-           [ dotproduct | dotangle | crossproduct | magnitude ]
+           [ dotproduct | dotangle | crossproduct | magnitude | average
+ ]
 \begin_inset Separator latexpar
 \end_inset
 
@@ -55236,6 +55275,24 @@ vec2
 \end_layout
 
 \begin_layout Description
+[norm] Normalize the vectors; this will affect any subsequent calculations
+ with the vectors.
+ This is turned on automatically if 
+\series bold
+dotangle/magnitude
+\series default
+ specified.
+\end_layout
+
+\begin_layout Description
+[name
+\begin_inset space ~
+\end_inset
+
+<setname>] Output data set name.
+\end_layout
+
+\begin_layout Description
 [dotproduct] (Default) Calculate the dot-product of the two vectors.
 \end_layout
 
@@ -55261,13 +55318,59 @@ vec2
 \end_layout
 
 \begin_layout Description
-[norm] Normalize the vectors; this will affect any subsequent calculations
- with the vectors.
- This is turned on automatically if 
+[average] Calculate the average (over frames) of vectors selected by 
 \series bold
-dotangle/magnitude
+vec1
 \series default
- specified.
+ (no need to specify 
+\series bold
+vec2
+\series default
+).
+\end_layout
+
+\begin_layout Standard
+DataSets created:
+\end_layout
+
+\begin_layout Description
+<setname>[Dot] (double) Vector dot product (
+\series bold
+dotproduct
+\series default
+ only).
+\end_layout
+
+\begin_layout Description
+<setname>[Angle] (double) Angle in degrees from vector dot product (
+\series bold
+dotangle
+\series default
+ only).
+\end_layout
+
+\begin_layout Description
+<setname>[Cross] (vector) Cross product (
+\series bold
+crossproduct
+\series default
+ only).
+\end_layout
+
+\begin_layout Description
+<setname>[Mag] (double) Magnitude (
+\series bold
+magnitude
+\series default
+ only).
+\end_layout
+
+\begin_layout Description
+<setname>[Avg] (vector) Average vector (
+\series bold
+average
+\series default
+ only).
 \end_layout
 
 \end_deeper
