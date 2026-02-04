@@ -2074,13 +2074,26 @@ int main() { printf("Testing\n"); return 0; }
 EOF
   TestProgram "  Testing C compiler" "$CC" "$CFLAGS" testp.c
   # Fortran - only needed if pub_fft.F90 needs to be compiled
-  if [ $REQUIRES_FLINK -eq 1 ] ; then
+  if [ $REQUIRES_FLINK -eq 1 -o "${LIB_STAT[$LFFTW3]}" = 'off' ] ; then
     cat > testp.f <<EOF
       program testf
       write(6,*) 'testing a Fortran program'
       end program testf
 EOF
-    TestProgram "  Testing Fortran compiler" "$FC" "$FFLAGS" testp.f
+    TestProgram silent "  Testing Fortran compiler" "$FC" "$FFLAGS" testp.f
+    if [ $? -ne 0 ] ; then
+      echo "Error: No working Fortran compiler"
+      echo "Error: CPPTRAJ requires a Fortran compiler for Arpack and the built-in FFT library."
+      if [ "${LIB_STAT[$LFFTW3]}" = 'off' ] ; then
+        echo "Error: Using FFTW removes the dependency on Fortran for FFT."
+      fi
+      if [ "${LIB_STAT[$LARPACK]}" != 'off' ] ; then
+        echo "Error: Specifying -noarpack will remove the Fortran dependency for Arpack."
+        echo "Error:  However, diagonalization of sparse matrices (for e.g. diagmatrix)"
+        echo "Error:  will be slow."
+      fi
+      exit 1
+    fi
 #    # Test C++/Fortran linking
 #    cat > testp.cpp <<EOF
 #extern "C" { void printmessage(int&); }
