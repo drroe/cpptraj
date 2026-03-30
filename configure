@@ -1816,6 +1816,7 @@ SetupCompilers() {
       picflag='-fPIC'
       C11FLAG='-std=c++11'
       # Check the GNU compiler version
+      echo "  Checking GNU compatibility..."
       CheckCompilerVersion gcc
       # Set version-specific flags
       if [ $cc_version_major -ge 13 ] ; then
