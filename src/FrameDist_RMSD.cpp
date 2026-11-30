@@ -2,6 +2,7 @@
 #include "Constants.h"
 #include "CpptrajStdio.h"
 #include "Diag_3x3.h"
+#include "Frame.h"
 #include <cmath>
 
 using namespace Cpptraj;
@@ -23,41 +24,41 @@ static inline void normalize(double* vIn) {
 } 
 
 /** Calculate best-fit RMSD */
-double FrameDist_RMSD::RMSD_Fit(Frame& Tgt,
-                                Frame const& Ref_,
-                                Matrix_3x3& Rot, Vec3& Trans)
-//const
+double FrameDist_RMSD::RMSD_Fit(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, double* Trans)
 {
   t_total_.Start();
   // Sanity check
-  if (Tgt.Natom() != Ref_.Natom()) {
-    mprinterr("Internal Error: FrameDist_RMSD::RMSD_Fit(): Tgt #atom (%i) != Ref #atom (%i)\n",
-              Tgt.Natom(), Ref_.Natom());
-    return -1;
-  }
+//  if (Tgt.Natom() != Ref_.Natom()) {
+//    mprinterr("Internal Error: FrameDist_RMSD::RMSD_Fit(): Tgt #atom (%i) != Ref #atom (%i)\n",
+//              Tgt.Natom(), Ref_.Natom());
+//    return -1;
+//  }
 
   t_trans_.Start();
   double total_mass = 0.0; //, cp[3], sig3, b[9];
   // Rotation will occur around geometric center/center of mass
-  Trans.Zero();
+  //Trans.Zero();
+  Trans[0] = 0;
+  Trans[1] = 0;
+  Trans[2] = 0;
   if (useMass_) {
-    for (int iat = 0; iat != Tgt.Natom(); iat++)
+    unsigned int icrd = 0;
+    for (int iat = 0; iat != natom; iat++, icrd += 3)
     {
-      const double* XYZ = Tgt.XYZ(iat);
-      double mass = Tgt.Mass(iat);
+      double mass = Mass[iat];
       total_mass += mass;
-      Trans[0] += (XYZ[0] * mass);
-      Trans[1] += (XYZ[1] * mass);
-      Trans[2] += (XYZ[2] * mass);
+      Trans[0] += (Tgt[icrd  ] * mass);
+      Trans[1] += (Tgt[icrd+1] * mass);
+      Trans[2] += (Tgt[icrd+2] * mass);
     }
   } else {
-    total_mass = (double)Tgt.Natom();
-    for (int iat = 0; iat != Tgt.Natom(); iat++)
+    total_mass = (double)natom;
+    unsigned int icrd = 0;
+    for (int iat = 0; iat != natom; iat++, icrd += 3)
     {
-      const double* XYZ = Tgt.XYZ(iat);
-      Trans[0] += XYZ[0];
-      Trans[1] += XYZ[1];
-      Trans[2] += XYZ[2];
+      Trans[0] += Tgt[icrd  ];
+      Trans[1] += Tgt[icrd+1];
+      Trans[2] += Tgt[icrd+2];
     }
   }
   if (total_mass < Constants::SMALL) {
@@ -70,7 +71,10 @@ double FrameDist_RMSD::RMSD_Fit(Frame& Tgt,
   //mprintf("  FRAME COM1: %f %f %f\n",Trans[0],Trans[1],Trans[2]); //DEBUG
 
   // Shift to common COM
-  Trans.Neg();
+  //Trans.Neg();
+  Trans[0] = -Trans[0];
+  Trans[1] = -Trans[1];
+  Trans[2] = -Trans[2];
 //  Tgt.Translate(Trans);
   //for (int i = 0; i < natom_; i++) {
   //  mprinterr("\tSHIFTED FRAME %i: %f %f %f\n",i,X_[i*3],X_[i*3+1],X_[i*3+2]); //DEBUG
@@ -81,22 +85,24 @@ double FrameDist_RMSD::RMSD_Fit(Frame& Tgt,
   // Use Kabsch algorithm to calculate optimum rotation matrix.
   // U = [(RtR)^.5][R^-1]
   double mwss = 0.0;
-  Matrix_3x3 rot(0.0);
+  //Matrix_3x3 rot(0.0);
+  double rot[9];
+  for (unsigned int i = 0; i < 9; i++)
+    rot[i] = 0;
   // Calculate covariance matrix of Coords and Reference (R = Xt * Ref)
+  unsigned int icrd = 0;
   if (useMass_) {
-    for (int iat = 0; iat != Tgt.Natom(); iat++)
+    for (int iat = 0; iat != natom; iat++, icrd += 3)
     {
-      const double* txyz = Tgt.XYZ(iat);
-      const double* rxyz = Ref_.XYZ(iat);
-      double xt = txyz[0] + Trans[0];
-      double yt = txyz[1] + Trans[1];
-      double zt = txyz[2] + Trans[2];
-      double xr = rxyz[0];
-      double yr = rxyz[1];
-      double zr = rxyz[2];
+      double xt = Tgt[icrd  ] + Trans[0];
+      double yt = Tgt[icrd+1] + Trans[1];
+      double zt = Tgt[icrd+2] + Trans[2];
+      double xr = Ref[icrd  ];
+      double yr = Ref[icrd+1];
+      double zr = Ref[icrd+2];
 
       // Use atom_mass to hold mass for this atom if specified
-      double atom_mass = Tgt.Mass(iat);
+      double atom_mass = Mass[iat];
 
       mwss += atom_mass * ( (xt*xt)+(yt*yt)+(zt*zt)+(xr*xr)+(yr*yr)+(zr*zr) );
       // Calculate the Kabsch matrix: R = (rij) = Sum(yni*xnj)
@@ -113,16 +119,14 @@ double FrameDist_RMSD::RMSD_Fit(Frame& Tgt,
       rot[8] += atom_mass*zt*zr;
     }
   } else {
-    for (int iat = 0; iat != Tgt.Natom(); iat++)
+    for (int iat = 0; iat != natom; iat++, icrd += 3)
     {
-      const double* txyz = Tgt.XYZ(iat);
-      const double* rxyz = Ref_.XYZ(iat);
-      double xt = txyz[0] + Trans[0];
-      double yt = txyz[1] + Trans[1];
-      double zt = txyz[2] + Trans[2];
-      double xr = rxyz[0];
-      double yr = rxyz[1];
-      double zr = rxyz[2];
+      double xt = Tgt[icrd  ] + Trans[0];
+      double yt = Tgt[icrd+1] + Trans[1];
+      double zt = Tgt[icrd+2] + Trans[2];
+      double xr = Ref[icrd  ];
+      double yr = Ref[icrd+1];
+      double zr = Ref[icrd+2];
 
       mwss += ( (xt*xt)+(yt*yt)+(zt*zt)+(xr*xr)+(yr*yr)+(zr*zr) );
       // Calculate the Kabsch matrix: R = (rij) = Sum(yni*xnj)
@@ -147,13 +151,24 @@ double FrameDist_RMSD::RMSD_Fit(Frame& Tgt,
   t_covar_.Stop();
   // calculate Kabsch matrix multiplied by its transpose: RtR
   t_matmult_.Start();
-  Matrix_3x3 Evector = rot.TransposeMult(rot); 
+  //Matrix_3x3 Evector = rot.TransposeMult(rot); 
+  double Evector[9];
+  Evector[0] = rot[0]*rot[0] + rot[1]*rot[1] + rot[2]*rot[2];
+  Evector[1] = rot[0]*rot[3] + rot[1]*rot[4] + rot[2]*rot[5];
+  Evector[2] = rot[0]*rot[6] + rot[1]*rot[7] + rot[2]*rot[8];
+  Evector[3] = rot[3]*rot[0] + rot[4]*rot[1] + rot[5]*rot[2];
+  Evector[4] = rot[3]*rot[3] + rot[4]*rot[4] + rot[5]*rot[5];
+  Evector[5] = rot[3]*rot[6] + rot[4]*rot[7] + rot[5]*rot[8];
+  Evector[6] = rot[6]*rot[0] + rot[7]*rot[1] + rot[8]*rot[2];
+  Evector[7] = rot[6]*rot[3] + rot[7]*rot[4] + rot[8]*rot[5];
+  Evector[8] = rot[6]*rot[6] + rot[7]*rot[7] + rot[8]*rot[8];
   t_matmult_.Stop();
   t_diag_.Start();
   // Diagonalize
-  Vec3 Eigenvalue;
+  //Vec3 Eigenvalue;
+  double Eigenvalue[3];
   //if (Evector.Diagonalize_Sort( Eigenvalue )) return 0;
-  Diag_3x3_Sort<double>( Evector.Dptr(), Eigenvalue.Dptr() );
+  Diag_3x3_Sort<double>( Evector, Eigenvalue );
   t_diag_.Stop();
   t_findrot_.Start();
   //Evector.Print("Evector1");
@@ -229,6 +244,14 @@ double FrameDist_RMSD::RMSD_Fit(Frame& Tgt,
   t_move_.Stop();*/
   t_total_.Stop();
   return rms_return;
+}
+
+double FrameDist_RMSD::RMSD_Fit(Frame const& Tgt,
+                                Frame const& Ref,
+                                Matrix_3x3& Rot, Vec3& Trans)
+//const
+{
+  return RMSD_Fit(Tgt.xAddress(), Ref.xAddress(), Tgt.massAddress(), Tgt.Natom(), Rot.Dptr(), Trans.Dptr());
 }
 
 void FrameDist_RMSD::PrintTiming() const {
