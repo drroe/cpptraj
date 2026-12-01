@@ -15,14 +15,6 @@ using namespace Cpptraj;
   refTrans_ = Ref_.CenterOnOrigin( useMass_ );
 }*/
 
-/// Normalize given vector
-static inline void normalize(double* vIn) {
-  double b = 1.0 / sqrt(vIn[0]*vIn[0] + vIn[1]*vIn[1] + vIn[2]*vIn[2]);
-  vIn[0] *= b;
-  vIn[1] *= b;
-  vIn[2] *= b;
-} 
-
 /** Calculate best-fit RMSD */
 double FrameDist_RMSD::RMSD_Fit_Ref0(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, const double* Trans, double total_mass)
 {
