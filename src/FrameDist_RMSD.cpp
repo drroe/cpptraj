@@ -1,7 +1,7 @@
 #include "FrameDist_RMSD.h"
 #include "Constants.h"
 #include "CpptrajStdio.h"
-#include "Diag_3x3.h"
+#include "Kabsch.h"
 #include "Frame.h"
 #include <cmath>
 
@@ -24,63 +24,10 @@ static inline void normalize(double* vIn) {
 } 
 
 /** Calculate best-fit RMSD */
-double FrameDist_RMSD::RMSD_Fit(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, double* Trans)
+double FrameDist_RMSD::RMSD_Fit_Ref0(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, const double* Trans, double total_mass)
 {
   t_total_.Start();
-  // Sanity check
-//  if (Tgt.Natom() != Ref_.Natom()) {
-//    mprinterr("Internal Error: FrameDist_RMSD::RMSD_Fit(): Tgt #atom (%i) != Ref #atom (%i)\n",
-//              Tgt.Natom(), Ref_.Natom());
-//    return -1;
-//  }
 
-  t_trans_.Start();
-  double total_mass = 0.0; //, cp[3], sig3, b[9];
-  // Rotation will occur around geometric center/center of mass
-  //Trans.Zero();
-  Trans[0] = 0;
-  Trans[1] = 0;
-  Trans[2] = 0;
-  if (useMass_) {
-    unsigned int icrd = 0;
-    for (int iat = 0; iat != natom; iat++, icrd += 3)
-    {
-      double mass = Mass[iat];
-      total_mass += mass;
-      Trans[0] += (Tgt[icrd  ] * mass);
-      Trans[1] += (Tgt[icrd+1] * mass);
-      Trans[2] += (Tgt[icrd+2] * mass);
-    }
-  } else {
-    total_mass = (double)natom;
-    unsigned int icrd = 0;
-    for (int iat = 0; iat != natom; iat++, icrd += 3)
-    {
-      Trans[0] += Tgt[icrd  ];
-      Trans[1] += Tgt[icrd+1];
-      Trans[2] += Tgt[icrd+2];
-    }
-  }
-  if (total_mass < Constants::SMALL) {
-    mprinterr("Error: FrameDist_RMSD::RMSD_Fit(): Divide by zero.\n");
-    return -1;
-  }
-  Trans[0] /= total_mass;
-  Trans[1] /= total_mass;
-  Trans[2] /= total_mass;
-  //mprintf("  FRAME COM1: %f %f %f\n",Trans[0],Trans[1],Trans[2]); //DEBUG
-
-  // Shift to common COM
-  //Trans.Neg();
-  Trans[0] = -Trans[0];
-  Trans[1] = -Trans[1];
-  Trans[2] = -Trans[2];
-//  Tgt.Translate(Trans);
-  //for (int i = 0; i < natom_; i++) {
-  //  mprinterr("\tSHIFTED FRAME %i: %f %f %f\n",i,X_[i*3],X_[i*3+1],X_[i*3+2]); //DEBUG
-  //  mprinterr("\tSHIFTED REF %i  : %f %f %f\n",i,Ref.X_[i*3],Ref.X_[i*3+1],Ref.X_[i*3+2]); //DEBUG
-  //}
-  t_trans_.Stop();
   t_covar_.Start();
   // Use Kabsch algorithm to calculate optimum rotation matrix.
   // U = [(RtR)^.5][R^-1]
@@ -149,73 +96,12 @@ double FrameDist_RMSD::RMSD_Fit(const double* Tgt, const double* Ref, const doub
   //          rot[0],rot[1],rot[2],rot[3],rot[4],rot[5],rot[6],rot[7],rot[8]);
   //mprinterr("MWSS: %lf\n",mwss);
   t_covar_.Stop();
-  // calculate Kabsch matrix multiplied by its transpose: RtR
-  t_matmult_.Start();
-  //Matrix_3x3 Evector = rot.TransposeMult(rot); 
-  double Evector[9];
-  Evector[0] = rot[0]*rot[0] + rot[1]*rot[1] + rot[2]*rot[2];
-  Evector[1] = rot[0]*rot[3] + rot[1]*rot[4] + rot[2]*rot[5];
-  Evector[2] = rot[0]*rot[6] + rot[1]*rot[7] + rot[2]*rot[8];
-  Evector[3] = rot[3]*rot[0] + rot[4]*rot[1] + rot[5]*rot[2];
-  Evector[4] = rot[3]*rot[3] + rot[4]*rot[4] + rot[5]*rot[5];
-  Evector[5] = rot[3]*rot[6] + rot[4]*rot[7] + rot[5]*rot[8];
-  Evector[6] = rot[6]*rot[0] + rot[7]*rot[1] + rot[8]*rot[2];
-  Evector[7] = rot[6]*rot[3] + rot[7]*rot[4] + rot[8]*rot[5];
-  Evector[8] = rot[6]*rot[6] + rot[7]*rot[7] + rot[8]*rot[8];
-  t_matmult_.Stop();
-  t_diag_.Start();
-  // Diagonalize
-  //Vec3 Eigenvalue;
-  double Eigenvalue[3];
-  //if (Evector.Diagonalize_Sort( Eigenvalue )) return 0;
-  Diag_3x3_Sort<double>( Evector, Eigenvalue );
-  t_diag_.Stop();
   t_findrot_.Start();
-  //Evector.Print("Evector1");
-  //Eigenvalue.Print("Evalue1");
-  // a3 = a1 x a2
-  Evector[6] = (Evector[1]*Evector[5]) - (Evector[2]*Evector[4]); 
-  Evector[7] = (Evector[2]*Evector[3]) - (Evector[0]*Evector[5]); 
-  Evector[8] = (Evector[0]*Evector[4]) - (Evector[1]*Evector[3]);
-  // Evector dot transpose rot: b = R . ak
-  double bmat[9];
-  bmat[0] = Evector[0]*rot[0] + Evector[1]*rot[3] + Evector[2]*rot[6];
-  bmat[1] = Evector[0]*rot[1] + Evector[1]*rot[4] + Evector[2]*rot[7];
-  bmat[2] = Evector[0]*rot[2] + Evector[1]*rot[5] + Evector[2]*rot[8];
-  normalize(bmat);
-  bmat[3] = Evector[3]*rot[0] + Evector[4]*rot[3] + Evector[5]*rot[6];
-  bmat[4] = Evector[3]*rot[1] + Evector[4]*rot[4] + Evector[5]*rot[7];
-  bmat[5] = Evector[3]*rot[2] + Evector[4]*rot[5] + Evector[5]*rot[8];
-  normalize(bmat+3);
-  bmat[6] = Evector[6]*rot[0] + Evector[7]*rot[3] + Evector[8]*rot[6];
-  bmat[7] = Evector[6]*rot[1] + Evector[7]*rot[4] + Evector[8]*rot[7];
-  bmat[8] = Evector[6]*rot[2] + Evector[7]*rot[5] + Evector[8]*rot[8];
-  normalize(bmat+6);
-  // b3 = b1 x b2
-  double cp[3];
-  cp[0] = (bmat[1]*bmat[5]) - (bmat[2]*bmat[4]); 
-  cp[1] = (bmat[2]*bmat[3]) - (bmat[0]*bmat[5]); 
-  cp[2] = (bmat[0]*bmat[4]) - (bmat[1]*bmat[3]);
+
   double sig3;
-  if ( (cp[0]*bmat[6] + cp[1]*bmat[7] + cp[2]*bmat[8]) < 0.0 )
-    sig3 = -1.0;
-  else
-    sig3 = 1.0;
-  bmat[6] = cp[0];
-  bmat[7] = cp[1];
-  bmat[8] = cp[2];
-  // Rot has the best rotation 
-  Rot[0] = (Evector[0]*bmat[0]) + (Evector[3]*bmat[3]) + (Evector[6]*bmat[6]);  
-  Rot[1] = (Evector[1]*bmat[0]) + (Evector[4]*bmat[3]) + (Evector[7]*bmat[6]);
-  Rot[2] = (Evector[2]*bmat[0]) + (Evector[5]*bmat[3]) + (Evector[8]*bmat[6]);
-
-  Rot[3] = (Evector[0]*bmat[1]) + (Evector[3]*bmat[4]) + (Evector[6]*bmat[7]);
-  Rot[4] = (Evector[1]*bmat[1]) + (Evector[4]*bmat[4]) + (Evector[7]*bmat[7]);
-  Rot[5] = (Evector[2]*bmat[1]) + (Evector[5]*bmat[4]) + (Evector[8]*bmat[7]);
-
-  Rot[6] = (Evector[0]*bmat[2]) + (Evector[3]*bmat[5]) + (Evector[6]*bmat[8]);
-  Rot[7] = (Evector[1]*bmat[2]) + (Evector[4]*bmat[5]) + (Evector[7]*bmat[8]);
-  Rot[8] = (Evector[2]*bmat[2]) + (Evector[5]*bmat[5]) + (Evector[8]*bmat[8]);
+  double Eigenvalue[3];
+  // calculate Kabsch matrix multiplied by its transpose: RtR
+  Kabsch<double>(rot, sig3, Rot, Eigenvalue);
 
   // E=E0-sqrt(mu1)-sqrt(mu2)-sig3*sqrt(mu3) 
   double rms_return = mwss - sqrt(fabs(Eigenvalue[0])) 
@@ -246,12 +132,76 @@ double FrameDist_RMSD::RMSD_Fit(const double* Tgt, const double* Ref, const doub
   return rms_return;
 }
 
+/** Calculate best-fit RMSD with Tgt not yet at the origin. */
+double FrameDist_RMSD::RMSD_Fit_TgtTrans(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, double* Trans)
+{
+  t_total_.Start();
+  // Sanity check
+//  if (Tgt.Natom() != Ref_.Natom()) {
+//    mprinterr("Internal Error: FrameDist_RMSD::RMSD_Fit(): Tgt #atom (%i) != Ref #atom (%i)\n",
+//              Tgt.Natom(), Ref_.Natom());
+//    return -1;
+//  }
+
+  t_trans_.Start();
+  double total_mass = 0.0; //, cp[3], sig3, b[9];
+  // Rotation will occur around geometric center/center of mass
+  //Trans.Zero();
+  Trans[0] = 0;
+  Trans[1] = 0;
+  Trans[2] = 0;
+  if (useMass_) {
+    unsigned int icrd = 0;
+    for (int iat = 0; iat != natom; iat++, icrd += 3)
+    {
+      double mass = Mass[iat];
+      total_mass += mass;
+      Trans[0] += (Tgt[icrd  ] * mass);
+      Trans[1] += (Tgt[icrd+1] * mass);
+      Trans[2] += (Tgt[icrd+2] * mass);
+    }
+  } else {
+    total_mass = (double)natom;
+    unsigned int icrd = 0;
+    for (int iat = 0; iat != natom; iat++, icrd += 3)
+    {
+      Trans[0] += Tgt[icrd  ];
+      Trans[1] += Tgt[icrd+1];
+      Trans[2] += Tgt[icrd+2];
+    }
+  }
+  if (total_mass < Constants::SMALL) {
+    mprinterr("Error: FrameDist_RMSD::RMSD_Fit_TgtTrans(): Divide by zero.\n");
+    return -1;
+  }
+  Trans[0] /= total_mass;
+  Trans[1] /= total_mass;
+  Trans[2] /= total_mass;
+  //mprintf("  FRAME COM1: %f %f %f\n",Trans[0],Trans[1],Trans[2]); //DEBUG
+
+  // Shift to common COM
+  //Trans.Neg();
+  Trans[0] = -Trans[0];
+  Trans[1] = -Trans[1];
+  Trans[2] = -Trans[2];
+//  Tgt.Translate(Trans);
+  //for (int i = 0; i < natom_; i++) {
+  //  mprinterr("\tSHIFTED FRAME %i: %f %f %f\n",i,X_[i*3],X_[i*3+1],X_[i*3+2]); //DEBUG
+  //  mprinterr("\tSHIFTED REF %i  : %f %f %f\n",i,Ref.X_[i*3],Ref.X_[i*3+1],Ref.X_[i*3+2]); //DEBUG
+  //}
+  t_trans_.Stop();
+  t_total_.Stop();
+
+  return RMSD_Fit_Ref0(Tgt, Ref, Mass, natom, Rot, Trans, total_mass);
+}
+
+/** \return RMSD between Tgt and Ref that is already at the origin. */
 double FrameDist_RMSD::RMSD_Fit(Frame const& Tgt,
                                 Frame const& Ref,
                                 Matrix_3x3& Rot, Vec3& Trans)
 //const
 {
-  return RMSD_Fit(Tgt.xAddress(), Ref.xAddress(), Tgt.massAddress(), Tgt.Natom(), Rot.Dptr(), Trans.Dptr());
+  return RMSD_Fit_TgtTrans(Tgt.xAddress(), Ref.xAddress(), Tgt.massAddress(), Tgt.Natom(), Rot.Dptr(), Trans.Dptr());
 }
 
 void FrameDist_RMSD::PrintTiming() const {
