@@ -1,4 +1,5 @@
 #include "../CpptrajStdio.h"
+#include "cuda_rmsd_kabsch.cuh"
 
 #define CHECK_CUDA(call)                                                       \
     do {                                                                       \
@@ -29,7 +30,7 @@ __global__ void compute_2d_rmsd_kernel(const float* __restrict__ coords,
     const float* frame_i = coords + i * n_atoms * 3;
     const float* frame_j = coords + j * n_atoms * 3;
 
-    float val = 0.0f;//qcp_rmsd(frame_i, frame_j, G_norms[i], G_norms[j], n_atoms);
+    float val = cuda_rmsd_kabsch<float>(frame_i, frame_j, n_atoms);//, G_norms[i], G_norms[j], n_atoms);
 
     rmsd_matrix[i * n_frames + j] = val;
     rmsd_matrix[j * n_frames + i] = val;

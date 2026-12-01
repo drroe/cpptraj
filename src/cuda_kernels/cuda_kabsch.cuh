@@ -1,6 +1,6 @@
 #ifndef INC_CUDA_KABSCH_H
 #define INC_CUDA_KABSCH_H
-#include "cuda_diag_3x3.h"
+#include "cuda_diag_3x3.cuh"
 /*! \file cuda_kabsch.cuh
  *  \brief CUDA Implementation of the Kabsch algorithm for finding the optimal rotation matrix between two sets of coordinates.
  *  \author DRR : Based off the original Kabsch implementations in PTRAJ/CPPTRAJ Frame class
@@ -17,7 +17,7 @@ __device__ void normalize(Real* vIn) {
 
 /// Calculate optimal rotation matrix from covariance matrix cov using Kabsch method
 template <typename Real>
-__device__ void Kabsch(Real const* cov, Real& sig3, Real* Rot, Real* Eigenvalue)
+__device__ void cKabsch(Real const* cov, Real& sig3, Real* Rot, Real* Eigenvalue)
 {
   // calculate Kabsch matrix multiplied by its transpose: RtR
   Real Evector[9];
@@ -34,7 +34,7 @@ __device__ void Kabsch(Real const* cov, Real& sig3, Real* Rot, Real* Eigenvalue)
   //Vec3 Eigenvalue;
   //Real Eigenvalue[3];
   //if (Evector.Diagonalize_Sort( Eigenvalue )) return 0;
-  Diag_3x3_Sort<Real>( Evector, Eigenvalue );
+  cDiag_3x3_Sort<Real>( Evector, Eigenvalue );
   //Evector.Print("Evector1");
   //Eigenvalue.Print("Evalue1");
   // a3 = a1 x a2
@@ -84,7 +84,7 @@ __device__ void Kabsch(Real const* cov, Real& sig3, Real* Rot, Real* Eigenvalue)
 
 /// Calculate Eigenvalues only from covariance matrix cov using Kabsch method
 template <typename Real>
-__device__ void Kabsch(Real const* cov, Real& sig3, Real* Eigenvalue)
+__device__ void cKabsch(Real const* cov, Real& sig3, Real* Eigenvalue)
 {
   // calculate Kabsch matrix multiplied by its transpose: RtR
   Real Evector[9];
@@ -101,7 +101,7 @@ __device__ void Kabsch(Real const* cov, Real& sig3, Real* Eigenvalue)
   //Vec3 Eigenvalue;
   //Real Eigenvalue[3];
   //if (Evector.Diagonalize_Sort( Eigenvalue )) return 0;
-  Diag_3x3_Sort<Real>( Evector, Eigenvalue );
+  cDiag_3x3_Sort<Real>( Evector, Eigenvalue );
   //Evector.Print("Evector1");
   //Eigenvalue.Print("Evalue1");
   // a3 = a1 x a2

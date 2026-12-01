@@ -13,7 +13,7 @@
   * \param vec Output eigenvalues (unsorted).
   */
 template <typename Real>
-__device__ void Diag_3x3(Real* mat, Real* val) {
+__device__ void cDiag_3x3(Real* mat, Real* val) {
     typedef cuda::std::complex<Real> Complex;
     // Real, symmetric matrix version (upper triangle input)
     Real m00 = mat[0];
@@ -159,8 +159,8 @@ __device__ void Diag_3x3(Real* mat, Real* val) {
 
 /// Diagonalize input 3x3 symmetric matrix. Sort by eigenvalues.
 template <typename Real>
-__device__ void Diag_3x3_Sort(Real* M_, Real* Eval) {
-  Diag_3x3<Real>( M_, Eval );
+__device__ void cDiag_3x3_Sort(Real* M_, Real* Eval) {
+  cDiag_3x3<Real>( M_, Eval );
 
   int i1_ = 0;
   int i2_ = 0;
@@ -212,7 +212,7 @@ __device__ void Diag_3x3_Sort(Real* M_, Real* Eval) {
   
 /// Determine only eigenvalues from diagonalizing input 3x3 symmetric matrix.
 template <typename Real>
-__device__ void Evals_3x3(Real const* mat, Real* val) {
+__device__ void cEvals_3x3(Real const* mat, Real* val) {
     typedef cuda::std::complex<Real> Complex;
     // Real, symmetric matrix version (upper triangle input)
     Real m00 = mat[0];
@@ -270,8 +270,8 @@ __device__ void Evals_3x3(Real const* mat, Real* val) {
 
 /// Determine only eigenvalues from diagonalizing input 3x3 symmetric matrix. Sort.
 template <typename Real>
-__device__ void Evals_3x3_Sort(Real const* mat, Real* val) {
-  Evals_3x3<Real>( mat, val );
+__device__ void cEvals_3x3_Sort(Real const* mat, Real* val) {
+  cEvals_3x3<Real>( mat, val );
 
   Real EvalOut[3];
   if (val[0] > val[1] && val[0] > val[2]) { // 0 is max
