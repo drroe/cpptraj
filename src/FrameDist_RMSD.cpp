@@ -16,7 +16,7 @@ using namespace Cpptraj;
 }*/
 
 /** Calculate best-fit RMSD */
-double FrameDist_RMSD::RMSD_Fit_Ref0(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, const double* Trans, double total_mass)
+double FrameDist_RMSD::RMSD_Fit_Ref0(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, const double* tgtTrans, double total_mass)
 {
   t_total_.Start();
 
@@ -33,9 +33,9 @@ double FrameDist_RMSD::RMSD_Fit_Ref0(const double* Tgt, const double* Ref, const
   if (useMass_) {
     for (int iat = 0; iat != natom; iat++, icrd += 3)
     {
-      double xt = Tgt[icrd  ] + Trans[0];
-      double yt = Tgt[icrd+1] + Trans[1];
-      double zt = Tgt[icrd+2] + Trans[2];
+      double xt = Tgt[icrd  ] + tgtTrans[0];
+      double yt = Tgt[icrd+1] + tgtTrans[1];
+      double zt = Tgt[icrd+2] + tgtTrans[2];
       double xr = Ref[icrd  ];
       double yr = Ref[icrd+1];
       double zr = Ref[icrd+2];
@@ -60,9 +60,9 @@ double FrameDist_RMSD::RMSD_Fit_Ref0(const double* Tgt, const double* Ref, const
   } else {
     for (int iat = 0; iat != natom; iat++, icrd += 3)
     {
-      double xt = Tgt[icrd  ] + Trans[0];
-      double yt = Tgt[icrd+1] + Trans[1];
-      double zt = Tgt[icrd+2] + Trans[2];
+      double xt = Tgt[icrd  ] + tgtTrans[0];
+      double yt = Tgt[icrd+1] + tgtTrans[1];
+      double zt = Tgt[icrd+2] + tgtTrans[2];
       double xr = Ref[icrd  ];
       double yr = Ref[icrd+1];
       double zr = Ref[icrd+2];
