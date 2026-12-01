@@ -224,7 +224,8 @@ double FrameDist_RMSD::RMSD_Fit_Ref0(const double* Tgt, const double* Ref, const
 }
 
 /** Calculate best-fit RMSD. Neither Tgt or Ref are at the origin. */
-double FrameDist_RMSD::RMSD_Fit(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, const double* tgtTrans, const double* refTrans, double total_mass)
+//double FrameDist_RMSD::RMSD_Fit(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, const double* tgtTrans, const double* refTrans, double total_mass)
+double FrameDist_RMSD::RMSD_Fit(const double* Tgt, const double* Ref, const double* Mass, int natom, const double* tgtTrans, const double* refTrans, double total_mass)
 {
   t_total_.Start();
 
@@ -301,7 +302,8 @@ double FrameDist_RMSD::RMSD_Fit(const double* Tgt, const double* Ref, const doub
   double sig3;
   double Eigenvalue[3];
   // calculate Kabsch matrix multiplied by its transpose: RtR
-  Kabsch<double>(rot, sig3, Rot, Eigenvalue);
+//  Kabsch<double>(rot, sig3, Rot, Eigenvalue);
+  Kabsch<double>(rot, sig3, Eigenvalue);
 
   // E=E0-sqrt(mu1)-sqrt(mu2)-sig3*sqrt(mu3) 
   double rms_return = mwss - sqrt(fabs(Eigenvalue[0])) 
