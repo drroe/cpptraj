@@ -15,6 +15,104 @@ using namespace Cpptraj;
   refTrans_ = Ref_.CenterOnOrigin( useMass_ );
 }*/
 
+/** Calculate best-fit RMSD. Both Tgt and Ref must already be at the origin */
+double FrameDist_RMSD::RMSD_Fit_Tgt0_Ref0(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, double total_mass)
+{
+  t_total_.Start();
+
+  t_covar_.Start();
+  // Use Kabsch algorithm to calculate optimum rotation matrix.
+  // U = [(RtR)^.5][R^-1]
+  double mwss = 0.0;
+  double rot[9];
+  for (unsigned int i = 0; i < 9; i++)
+    rot[i] = 0;
+
+  // Calculate covariance matrix of Coords and Reference (R = Xt * Ref)
+  unsigned int icrd = 0;
+  if (useMass_) {
+    for (int iat = 0; iat != natom; iat++, icrd += 3)
+    {
+      double xt = Tgt[icrd  ];
+      double yt = Tgt[icrd+1];
+      double zt = Tgt[icrd+2];
+      double xr = Ref[icrd  ];
+      double yr = Ref[icrd+1];
+      double zr = Ref[icrd+2];
+
+      // Use atom_mass to hold mass for this atom if specified
+      double atom_mass = Mass[iat];
+
+      mwss += atom_mass * ( (xt*xt)+(yt*yt)+(zt*zt)+(xr*xr)+(yr*yr)+(zr*zr) );
+      // Calculate the Kabsch matrix: R = (rij) = Sum(yni*xnj)
+      rot[0] += atom_mass*xt*xr;
+      rot[1] += atom_mass*xt*yr;
+      rot[2] += atom_mass*xt*zr;
+
+      rot[3] += atom_mass*yt*xr;
+      rot[4] += atom_mass*yt*yr;
+      rot[5] += atom_mass*yt*zr;
+
+      rot[6] += atom_mass*zt*xr;
+      rot[7] += atom_mass*zt*yr;
+      rot[8] += atom_mass*zt*zr;
+    }
+  } else {
+    for (int iat = 0; iat != natom; iat++, icrd += 3)
+    {
+      double xt = Tgt[icrd  ];
+      double yt = Tgt[icrd+1];
+      double zt = Tgt[icrd+2];
+      double xr = Ref[icrd  ];
+      double yr = Ref[icrd+1];
+      double zr = Ref[icrd+2];
+
+      mwss += ( (xt*xt)+(yt*yt)+(zt*zt)+(xr*xr)+(yr*yr)+(zr*zr) );
+      // Calculate the Kabsch matrix: R = (rij) = Sum(yni*xnj)
+      rot[0] += xt*xr;
+      rot[1] += xt*yr;
+      rot[2] += xt*zr;
+
+      rot[3] += yt*xr;
+      rot[4] += yt*yr;
+      rot[5] += yt*zr;
+
+      rot[6] += zt*xr;
+      rot[7] += zt*yr;
+      rot[8] += zt*zr;
+    }
+  }
+  mwss *= 0.5;    // E0 = 0.5*Sum(xn^2+yn^2) 
+  //DEBUG
+  //mprintf("ROT1:\n%lf %lf %lf\n%lf %lf %lf\n%lf %lf %lf\n",
+  //          rot[0],rot[1],rot[2],rot[3],rot[4],rot[5],rot[6],rot[7],rot[8]);
+  //mprinterr("MWSS: %lf\n",mwss);
+  t_covar_.Stop();
+  t_findrot_.Start();
+
+  double sig3;
+  double Eigenvalue[3];
+  // calculate Kabsch matrix multiplied by its transpose: RtR
+  Kabsch<double>(rot, sig3, Rot, Eigenvalue);
+
+  // E=E0-sqrt(mu1)-sqrt(mu2)-sig3*sqrt(mu3) 
+  double rms_return = mwss - sqrt(fabs(Eigenvalue[0])) 
+                           - sqrt(fabs(Eigenvalue[1]))
+                           - (sig3*sqrt(fabs(Eigenvalue[2])));
+  if (rms_return<0) {
+    //mprinterr("RMS returned is <0 before sqrt, setting to 0 (%f)\n", rms_return);
+    rms_return = 0.0;
+  } else
+    rms_return = sqrt((2.0*rms_return)/total_mass);
+  t_findrot_.Stop();
+  //DEBUG
+  //printRotTransInfo(U,Trans);
+  //fprintf(stdout,"RMS is %lf\n",rms_return);
+
+  t_total_.Stop();
+  return rms_return;
+}
+
 /** Calculate best-fit RMSD */
 double FrameDist_RMSD::RMSD_Fit_Ref0(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, const double* tgtTrans, double total_mass)
 {
