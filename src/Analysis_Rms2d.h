@@ -4,6 +4,7 @@
 #include "DataSet_Coords.h"
 #include "DataSet_MatrixFlt.h"
 #include "SymmetricRmsdCalc.h"
+#include "FrameDist_RMSD.h"
 // Class: Analysis_Rms2d
 /// Calculate the RMSD between two sets of frames.
 /** Perform RMS calculation between each input frame and each other input 
@@ -21,6 +22,8 @@ class Analysis_Rms2d: public Analysis {
     int Calculate_2D();
     void CalcAutoCorr();
 
+    int calc_rms_2d(Frame&, Frame&);
+
     static const char* ModeStrings_[];
     enum ModeType { RMS_FIT = 0, RMS_NOFIT, DME, SRMSD, QUAT };
     ModeType mode_;
@@ -34,5 +37,6 @@ class Analysis_Rms2d: public Analysis {
     SymmetricRmsdCalc SRMSD_;  ///< Hold symmetry-corrected RMSD calc.
     DataSet_MatrixFlt* rmsdataset_;
     DataSet* Ct_;
+    Cpptraj::FrameDist_RMSD RMScalc_;
 };
 #endif

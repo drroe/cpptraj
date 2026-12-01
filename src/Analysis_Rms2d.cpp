@@ -7,6 +7,9 @@
 #ifdef _OPENMP
 #  include <omp.h>
 #endif
+#ifdef CUDA
+#  include "cuda_kernels/wrapper_2drms.cuh"
+#endif
 
 // CONSTRUCTOR
 Analysis_Rms2d::Analysis_Rms2d() :
@@ -58,6 +61,7 @@ Analysis::RetType Analysis_Rms2d::Setup(ArgList& analyzeArgs, AnalysisSetup& set
   else
     mode_ = RMS_FIT;
   useMass_ = analyzeArgs.hasKey("mass");
+  RMScalc_.SetUseMass( useMass_ );
   std::string outfilename = analyzeArgs.GetStringKey("out");
   if (outfilename.empty()) outfilename = analyzeArgs.GetStringKey("rmsout"); // DEPRECATED
   DataFile* rmsdFile = setup.DFL().AddDataFile(outfilename, "square2d", analyzeArgs);
@@ -188,6 +192,47 @@ Analysis::RetType Analysis_Rms2d::Analyze() {
   return Analysis::OK;
 }
 
+int Analysis_Rms2d::calc_rms_2d(Frame& SelectedTgt, Frame& SelectedRef)
+{
+# ifdef CUDA
+  std::vector<float> coords;
+  coords.reserve(TgtTraj_->Size() * SelectedTgt.Natom());
+  std::vector<float> rmsmat(TgtTraj_->Size() * TgtTraj_->Size(), 0);
+# endif
+  // Get translations to origin
+  std::vector<Vec3> toOrigin(TgtTraj_->Size(), Vec3(0.0));
+  double total_mass = 0;
+  for (unsigned int idx = 0; idx != TgtTraj_->Size(); idx++) {
+    TgtTraj_->GetFrame( idx, SelectedTgt, TgtMask_ );
+#   ifdef CUDA
+    for (unsigned int ii = 0; ii != SelectedTgt.size(); ii++)
+      coords.push_back( SelectedTgt[ii] );
+#   endif
+    RMScalc_.CalcTransToOrigin( SelectedTgt.xAddress(), SelectedTgt.massAddress(), SelectedTgt.Natom(),
+                                toOrigin[idx].Dptr(), total_mass );
+  }
+# ifdef CUDA
+  cuda_2d_rmsd( &coords[0], &rmsmat[0], TgtTraj_->Size(), SelectedTgt.Natom() );
+# endif
+  // Nested loop
+  for (unsigned int iref = 0; iref != TgtTraj_->Size(); iref++) {
+    RefTraj_->GetFrame( iref, SelectedRef, RefMask_ );
+    for (unsigned int itgt = iref + 1; itgt < TgtTraj_->Size(); itgt++) {
+      TgtTraj_->GetFrame( itgt, SelectedTgt, TgtMask_ );
+      double rmsd = RMScalc_.RMSD_Fit(SelectedTgt.xAddress(), SelectedRef.xAddress(),
+                                      SelectedTgt.massAddress(), SelectedTgt.Natom(), 
+                                      toOrigin[itgt].Dptr(), toOrigin[iref].Dptr(),
+                                      total_mass);
+      rmsdataset_->SetElement(iref, itgt, rmsd);
+#     ifdef CUDA
+      mprintf("DEBUG: %8u %8u CPU=%12.4f GPU=%12.4f\n", iref, itgt, rmsd,
+              rmsmat[itgt*TgtTraj_->Size() + iref]);
+#     endif
+    }
+  }
+  return 0;
+}
+
 // Analysis_Rms2d::Calculate_2D()
 /** Perform specified calculation between each frame in Coords to each other
   * frame. If reference and target masks are equal this results in a symmetric
@@ -231,6 +276,9 @@ int Analysis_Rms2d::Calculate_2D() {
   Frame SelectedRef, SelectedTgt;
   SelectedRef.SetupFrameFromMask( RefMask_, RefTraj_->Top().Atoms() );
   SelectedTgt.SetupFrameFromMask( TgtMask_, TgtTraj_->Top().Atoms() );
+
+  calc_rms_2d(SelectedTgt, SelectedRef);
+/*
 # ifdef _OPENMP
   Frame RefFrame;
   bool isTRAJ = false;
@@ -291,6 +339,8 @@ int Analysis_Rms2d::Calculate_2D() {
 # endif
   progress.Finish();
   if (Ct_ != 0) CalcAutoCorr( );
+*/
+  RMScalc_.PrintTiming();
   return 0;
 }
 
