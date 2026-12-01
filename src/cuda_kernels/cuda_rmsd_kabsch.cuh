@@ -10,8 +10,8 @@ __device__ Real cuda_rmsd_kabsch(const Real* __restrict__ Tgt,
 {
   // Use Kabsch algorithm to calculate optimum rotation matrix.
   // U = [(RtR)^.5][R^-1]
-  Real mwss = 0.0;
-  Real rot[9];
+  double mwss = 0.0;
+  double rot[9];
   for (unsigned int i = 0; i < 9; i++)
     rot[i] = 0;
 
@@ -19,12 +19,12 @@ __device__ Real cuda_rmsd_kabsch(const Real* __restrict__ Tgt,
 
   for (int iat = 0; iat < natom; iat++)
   {
-    Real xt = Tgt[iat * 3    ];
-    Real yt = Tgt[iat * 3 + 1];
-    Real zt = Tgt[iat * 3 + 2];
-    Real xr = Ref[iat * 3    ];
-    Real yr = Ref[iat * 3 + 1];
-    Real zr = Ref[iat * 3 + 2];
+    double xt = static_cast<double>(Tgt[iat * 3    ]);
+    double yt = static_cast<double>(Tgt[iat * 3 + 1]);
+    double zt = static_cast<double>(Tgt[iat * 3 + 2]);
+    double xr = static_cast<double>(Ref[iat * 3    ]);
+    double yr = static_cast<double>(Ref[iat * 3 + 1]);
+    double zr = static_cast<double>(Ref[iat * 3 + 2]);
 
     mwss += ( (xt*xt)+(yt*yt)+(zt*zt)+(xr*xr)+(yr*yr)+(zr*zr) );
     // Calculate the Kabsch matrix: R = (rij) = Sum(yni*xnj)
@@ -42,16 +42,17 @@ __device__ Real cuda_rmsd_kabsch(const Real* __restrict__ Tgt,
   }
   mwss *= 0.5;    // E0 = 0.5*Sum(xn^2+yn^2) 
 
-  Real sig3;
-  Real Eigenvalue[3];
+  double sig3;
+  double Eigenvalue[3];
   // calculate Kabsch matrix multiplied by its transpose: RtR
   //Kabsch<double>(rot, sig3, Rot, Eigenvalue);
-  cKabsch<Real>(rot, sig3, Eigenvalue);
+  cKabsch<double>(rot, sig3, Eigenvalue);
 
   // E=E0-sqrt(mu1)-sqrt(mu2)-sig3*sqrt(mu3) 
-  Real rms_return = mwss - sqrt(fabs(Eigenvalue[0])) 
+  Real rms_return = static_cast<Real>(
+                      mwss - sqrt(fabs(Eigenvalue[0])) 
                            - sqrt(fabs(Eigenvalue[1]))
-                           - (sig3*sqrt(fabs(Eigenvalue[2])));
+                           - (sig3*sqrt(fabs(Eigenvalue[2]))));
   if (rms_return<0) {
     //mprinterr("RMS returned is <0 before sqrt, setting to 0 (%f)\n", rms_return);
     rms_return = 0.0;
