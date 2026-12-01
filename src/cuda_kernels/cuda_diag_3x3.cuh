@@ -1,7 +1,7 @@
 #ifndef INC_CUDA_DIAG_3X3_H
 #define INC_CUDA_DIAG_3X3_H
 #include <cuda/std/complex>
-/*! \file cuda_diag_3x3.h
+/*! \file cuda_diag_3x3.cuh
  *  \brief Analytical diagonalization of 3x3 symmetric matrices for GPU.
  *  \author Original code by Andrew Simmonett, NIH.
  *  \author DRR : Conversion to CUDA. Remove C++11 requirement, change input/output arguments and eigenvector ordering.
