@@ -19,7 +19,7 @@ class FrameDist_RMSD {
     double RMSD_Fit_Tgt0_Ref0(const double*, const double*, const double*, int, double*, double);// const;
     double RMSD_Fit_Ref0(const double*, const double*, const double*, int, double*, const double*, double);// const;
     double RMSD_Fit(const double*, const double*, const double*, int, double*, const double*, const double*, double);// const;
-    double RMSD_Fit_TgtTrans(const double*, const double*, const double*, int, double*, double*);// const;
+    void CalcTransToOrigin(const double*, const double*, int, double*, double&);// const;
 
     void PrintTiming() const;
   private:

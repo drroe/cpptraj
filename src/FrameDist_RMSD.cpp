@@ -331,8 +331,8 @@ double FrameDist_RMSD::RMSD_Fit(const double* Tgt, const double* Ref, const doub
   return rms_return;
 }
 
-/** Calculate best-fit RMSD with Tgt not yet at the origin. */
-double FrameDist_RMSD::RMSD_Fit_TgtTrans(const double* Tgt, const double* Ref, const double* Mass, int natom, double* Rot, double* Trans)
+/** Calculate translation to the origin. */
+void FrameDist_RMSD::CalcTransToOrigin(const double* Tgt, const double* Mass, int natom, double* Trans, double& total_mass)
 {
   t_total_.Start();
   // Sanity check
@@ -343,7 +343,7 @@ double FrameDist_RMSD::RMSD_Fit_TgtTrans(const double* Tgt, const double* Ref, c
 //  }
 
   t_trans_.Start();
-  double total_mass = 0.0; //, cp[3], sig3, b[9];
+  total_mass = 0.0; //, cp[3], sig3, b[9];
   // Rotation will occur around geometric center/center of mass
   //Trans.Zero();
   Trans[0] = 0;
@@ -371,7 +371,7 @@ double FrameDist_RMSD::RMSD_Fit_TgtTrans(const double* Tgt, const double* Ref, c
   }
   if (total_mass < Constants::SMALL) {
     mprinterr("Error: FrameDist_RMSD::RMSD_Fit_TgtTrans(): Divide by zero.\n");
-    return -1;
+    return;
   }
   Trans[0] /= total_mass;
   Trans[1] /= total_mass;
@@ -391,7 +391,7 @@ double FrameDist_RMSD::RMSD_Fit_TgtTrans(const double* Tgt, const double* Ref, c
   t_trans_.Stop();
   t_total_.Stop();
 
-  return RMSD_Fit_Ref0(Tgt, Ref, Mass, natom, Rot, Trans, total_mass);
+  //return RMSD_Fit_Ref0(Tgt, Ref, Mass, natom, Rot, Trans, total_mass);
 }
 
 /** \return RMSD between Tgt and Ref that is already at the origin. */
@@ -400,7 +400,9 @@ double FrameDist_RMSD::RMSD_Fit(Frame const& Tgt,
                                 Matrix_3x3& Rot, Vec3& Trans)
 //const
 {
-  return RMSD_Fit_TgtTrans(Tgt.xAddress(), Ref.xAddress(), Tgt.massAddress(), Tgt.Natom(), Rot.Dptr(), Trans.Dptr());
+  double total_mass;
+  CalcTransToOrigin(Tgt.xAddress(), Tgt.massAddress(), Tgt.Natom(), Trans.Dptr(), total_mass);
+  return RMSD_Fit_Ref0(Tgt.xAddress(), Ref.xAddress(), Tgt.massAddress(), Tgt.Natom(), Rot.Dptr(), Trans.Dptr(), total_mass);
 }
 
 void FrameDist_RMSD::PrintTiming() const {
