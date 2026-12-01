@@ -192,6 +192,7 @@ double FrameDist_RMSD::RMSD_Fit_Ref0(const double* Tgt, const double* Ref, const
   double Eigenvalue[3];
   // calculate Kabsch matrix multiplied by its transpose: RtR
   Kabsch<double>(rot, sig3, Rot, Eigenvalue);
+  //Kabsch<double>(rot, sig3, Eigenvalue); // DEBUG
 
   // E=E0-sqrt(mu1)-sqrt(mu2)-sig3*sqrt(mu3) 
   double rms_return = mwss - sqrt(fabs(Eigenvalue[0])) 
