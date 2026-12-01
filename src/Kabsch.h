@@ -15,21 +15,21 @@ void normalize(Real* vIn) {
   vIn[2] *= b;
 } 
 
-/// Calculate optimal rotation matrix from covariance matrix rot using Kabsch method
+/// Calculate optimal rotation matrix from covariance matrix cov using Kabsch method
 template <typename Real>
-void Kabsch(Real const* rot, Real& sig3, Real* Rot, Real* Eigenvalue)
+void Kabsch(Real const* cov, Real& sig3, Real* Rot, Real* Eigenvalue)
 {
   // calculate Kabsch matrix multiplied by its transpose: RtR
   Real Evector[9];
-  Evector[0] = rot[0]*rot[0] + rot[1]*rot[1] + rot[2]*rot[2];
-  Evector[1] = rot[0]*rot[3] + rot[1]*rot[4] + rot[2]*rot[5];
-  Evector[2] = rot[0]*rot[6] + rot[1]*rot[7] + rot[2]*rot[8];
-  Evector[3] = rot[3]*rot[0] + rot[4]*rot[1] + rot[5]*rot[2];
-  Evector[4] = rot[3]*rot[3] + rot[4]*rot[4] + rot[5]*rot[5];
-  Evector[5] = rot[3]*rot[6] + rot[4]*rot[7] + rot[5]*rot[8];
-  Evector[6] = rot[6]*rot[0] + rot[7]*rot[1] + rot[8]*rot[2];
-  Evector[7] = rot[6]*rot[3] + rot[7]*rot[4] + rot[8]*rot[5];
-  Evector[8] = rot[6]*rot[6] + rot[7]*rot[7] + rot[8]*rot[8];
+  Evector[0] = cov[0]*cov[0] + cov[1]*cov[1] + cov[2]*cov[2];
+  Evector[1] = cov[0]*cov[3] + cov[1]*cov[4] + cov[2]*cov[5];
+  Evector[2] = cov[0]*cov[6] + cov[1]*cov[7] + cov[2]*cov[8];
+  Evector[3] = cov[3]*cov[0] + cov[4]*cov[1] + cov[5]*cov[2];
+  Evector[4] = cov[3]*cov[3] + cov[4]*cov[4] + cov[5]*cov[5];
+  Evector[5] = cov[3]*cov[6] + cov[4]*cov[7] + cov[5]*cov[8];
+  Evector[6] = cov[6]*cov[0] + cov[7]*cov[1] + cov[8]*cov[2];
+  Evector[7] = cov[6]*cov[3] + cov[7]*cov[4] + cov[8]*cov[5];
+  Evector[8] = cov[6]*cov[6] + cov[7]*cov[7] + cov[8]*cov[8];
   // Diagonalize
   //Vec3 Eigenvalue;
   //Real Eigenvalue[3];
@@ -41,19 +41,19 @@ void Kabsch(Real const* rot, Real& sig3, Real* Rot, Real* Eigenvalue)
   Evector[6] = (Evector[1]*Evector[5]) - (Evector[2]*Evector[4]); 
   Evector[7] = (Evector[2]*Evector[3]) - (Evector[0]*Evector[5]); 
   Evector[8] = (Evector[0]*Evector[4]) - (Evector[1]*Evector[3]);
-  // Evector dot transpose rot: b = R . ak
+  // Evector dot transpose cov: b = R . ak
   Real bmat[9];
-  bmat[0] = Evector[0]*rot[0] + Evector[1]*rot[3] + Evector[2]*rot[6];
-  bmat[1] = Evector[0]*rot[1] + Evector[1]*rot[4] + Evector[2]*rot[7];
-  bmat[2] = Evector[0]*rot[2] + Evector[1]*rot[5] + Evector[2]*rot[8];
+  bmat[0] = Evector[0]*cov[0] + Evector[1]*cov[3] + Evector[2]*cov[6];
+  bmat[1] = Evector[0]*cov[1] + Evector[1]*cov[4] + Evector[2]*cov[7];
+  bmat[2] = Evector[0]*cov[2] + Evector[1]*cov[5] + Evector[2]*cov[8];
   normalize<Real>(bmat);
-  bmat[3] = Evector[3]*rot[0] + Evector[4]*rot[3] + Evector[5]*rot[6];
-  bmat[4] = Evector[3]*rot[1] + Evector[4]*rot[4] + Evector[5]*rot[7];
-  bmat[5] = Evector[3]*rot[2] + Evector[4]*rot[5] + Evector[5]*rot[8];
+  bmat[3] = Evector[3]*cov[0] + Evector[4]*cov[3] + Evector[5]*cov[6];
+  bmat[4] = Evector[3]*cov[1] + Evector[4]*cov[4] + Evector[5]*cov[7];
+  bmat[5] = Evector[3]*cov[2] + Evector[4]*cov[5] + Evector[5]*cov[8];
   normalize<Real>(bmat+3);
-  bmat[6] = Evector[6]*rot[0] + Evector[7]*rot[3] + Evector[8]*rot[6];
-  bmat[7] = Evector[6]*rot[1] + Evector[7]*rot[4] + Evector[8]*rot[7];
-  bmat[8] = Evector[6]*rot[2] + Evector[7]*rot[5] + Evector[8]*rot[8];
+  bmat[6] = Evector[6]*cov[0] + Evector[7]*cov[3] + Evector[8]*cov[6];
+  bmat[7] = Evector[6]*cov[1] + Evector[7]*cov[4] + Evector[8]*cov[7];
+  bmat[8] = Evector[6]*cov[2] + Evector[7]*cov[5] + Evector[8]*cov[8];
   normalize<Real>(bmat+6);
   // b3 = b1 x b2
   Real cp[3];
