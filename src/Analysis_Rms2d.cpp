@@ -230,8 +230,9 @@ int Analysis_Rms2d::calc_rms_2d(Frame& SelectedTgt, Frame& SelectedRef)
                                       total_mass);
       rmsdataset_->SetElement(iref, itgt, rmsd);
 #     ifdef CUDA
-      mprintf("DEBUG: %8u %8u CPU=%12.4f GPU=%12.4f\n", iref, itgt, rmsd,
-              rmsmat[itgt*TgtTraj_->Size() + iref]);
+      double delta = fabs(rmsd - rmsmat[itgt*TgtTraj_->Size() + iref]);
+      mprintf("DEBUG: %8u %8u CPU=%12.4f GPU=%12.4f Delta=%g\n", iref, itgt, rmsd,
+              rmsmat[itgt*TgtTraj_->Size() + iref], delta);
 #     endif
     }
   }

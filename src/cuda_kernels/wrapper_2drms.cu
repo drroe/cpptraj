@@ -24,7 +24,7 @@ __global__ void compute_2d_rmsd_kernel(const float* __restrict__ coords,
     if (i >= n_frames || j >= n_frames || i > j) return;
 
     if (i == j) {
-        rmsd_matrix[i * n_frames + j] = 0.0f;
+        //rmsd_matrix[i * n_frames + j] = 0.0f;
         return;
     }
 
@@ -33,8 +33,8 @@ __global__ void compute_2d_rmsd_kernel(const float* __restrict__ coords,
 
     float val = cuda_rmsd_kabsch<float>(frame_i, frame_j, n_atoms);//, G_norms[i], G_norms[j], n_atoms);
 
-    rmsd_matrix[i * n_frames + j] = val;
-    rmsd_matrix[j * n_frames + i] = val;
+    //rmsd_matrix[i * n_frames + j] = val;
+    rmsd_matrix[j * n_frames + i] = val; // Equiv. to itgt*nframes + iref
 }
 
 /** Kernel function responsible for centering the coordinates on the origin */
