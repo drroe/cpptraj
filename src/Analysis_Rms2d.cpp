@@ -7,6 +7,9 @@
 #ifdef _OPENMP
 #  include <omp.h>
 #endif
+#ifdef CUDA
+#  include "cuda_kernels/wrapper_2drms.cuh"
+#endif
 
 // CONSTRUCTOR
 Analysis_Rms2d::Analysis_Rms2d() :
@@ -188,6 +191,47 @@ Analysis::RetType Analysis_Rms2d::Analyze() {
   return Analysis::OK;
 }
 
+#ifdef CUDA
+/** Use GPU acceleration to calculate upper triangle (symmetric) 2d RMS
+  * for a single trajectory.
+  */
+int Analysis_Rms2d::gpu_2d_rms_UT(Frame& SelectedTgt) {
+// Allocate device memory
+  t_cuda_total_.Start();
+  t_cuda_mem_.Start();
+  Cuda2dRmsWorkspace WS;
+  if (WS.Allocate2dRmsWorkspace(TgtTraj_->Size(), SelectedTgt.Natom(), false)) {
+    mprinterr("Error: Could not allocate 2drms workspace for CUDA.\n");
+    return 1;
+  }
+  if (useMass_) {
+    if (WS.AllocateMass(SelectedTgt.massAddress())) {
+      mprinterr("Error: Could not allocate 2drms masses for CUDA.\n");
+      return 1;
+    }
+  }
+  std::vector<float> coords;
+  coords.reserve(TgtTraj_->Size() * SelectedTgt.Natom());
+  t_cuda_mem_.Stop();
+  // Put selected coordinates into memory
+  for (unsigned int idx = 0; idx != TgtTraj_->Size(); idx++) {
+    TgtTraj_->GetFrame( idx, SelectedTgt, TgtMask_ );
+    for (int ii = 0; ii != SelectedTgt.size(); ii++)
+      coords.push_back( SelectedTgt[ii] );
+  }
+  // Do the rms calc on gpu
+  t_cuda_calc_.Start();
+  cuda_2d_rmsd_UT( &coords[0], static_cast<float *>(rmsdataset_->MatrixPtr()), WS );
+  t_cuda_calc_.Stop();
+  t_cuda_total_.Stop();
+
+  t_cuda_total_.WriteTiming(1, "CUDA total");
+  t_cuda_mem_.WriteTiming( 2, "CUDA Mem ", t_cuda_total_.Total());
+  t_cuda_calc_.WriteTiming(2, "CUDA Calc", t_cuda_total_.Total());
+  return 0;
+}
+#endif
+
 // Analysis_Rms2d::Calculate_2D()
 /** Perform specified calculation between each frame in Coords to each other
   * frame. If reference and target masks are equal this results in a symmetric
@@ -231,6 +275,17 @@ int Analysis_Rms2d::Calculate_2D() {
   Frame SelectedRef, SelectedTgt;
   SelectedRef.SetupFrameFromMask( RefMask_, RefTraj_->Top().Atoms() );
   SelectedTgt.SetupFrameFromMask( TgtMask_, TgtTraj_->Top().Atoms() );
+# ifdef CUDA
+  if (mode_ == RMS_FIT && !useReferenceTraj_ && masksAreEqual) {
+    mprintf("\tAccelerating 2d RMS calc with CUDA.\n");
+    if (gpu_2d_rms_UT(SelectedTgt)) {
+      mprinterr("Error: CUDA 2d RMS calc failed.\n");
+      return Analysis::ERR;
+    }
+    if (Ct_ != 0) CalcAutoCorr( );
+    return 0;
+  }
+# endif /* CUDA */
 # ifdef _OPENMP
   Frame RefFrame;
   bool isTRAJ = false;

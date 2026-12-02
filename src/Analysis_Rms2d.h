@@ -34,5 +34,12 @@ class Analysis_Rms2d: public Analysis {
     SymmetricRmsdCalc SRMSD_;  ///< Hold symmetry-corrected RMSD calc.
     DataSet_MatrixFlt* rmsdataset_;
     DataSet* Ct_;
+#   ifdef CUDA
+    int gpu_2d_rms_UT(Frame&);
+
+    Timer t_cuda_total_;
+    Timer t_cuda_mem_;
+    Timer t_cuda_calc_;
+#   endif
 };
 #endif
