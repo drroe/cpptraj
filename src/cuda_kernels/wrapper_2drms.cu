@@ -1,6 +1,7 @@
 #include "wrapper_2drms.cuh"
 #include "cuda_rmsd_kabsch.cuh"
 #include "../CpptrajStdio.h"
+#include "../Gpu.h"
 #include "../StringRoutines.h"
 
 #define CHECK_CUDA(call)                                                       \
@@ -121,6 +122,15 @@ int Cuda2dRmsWorkspace::Allocate2dRmsWorkspace(int n_framesIn, int n_atomsIn, bo
     size_t elSize = ((size_t)n_frames_ * ((size_t)n_frames_ - 1UL) / 2UL);
     matrix_bytes_ = elSize * sizeof(float);
   }
+  mprintf("\tMemory required by 2drms coords on device: %s\n", ByteString(coords_bytes_, BYTE_DECIMAL).c_str());
+  mprintf("\tMemory required by 2drms matrix on device: %s\n", ByteString(matrix_bytes_, BYTE_DECIMAL).c_str());
+  // Check
+  size_t availableMem = CpptrajGpu::GetDeviceMemory();
+  if (coords_bytes_ + matrix_bytes_ > availableMem) {
+    mprinterr("Error: Required memory > available memory (%s)\n", ByteString(availableMem, BYTE_DECIMAL).c_str());
+    return 1;
+  }
+
   if (cudaMalloc(&d_coords_, coords_bytes_) != cudaSuccess) {
     mprinterr("Error: Could not allocate space for coordinates on device for 2d rms calc.\n");
     return 1;
@@ -129,8 +139,6 @@ int Cuda2dRmsWorkspace::Allocate2dRmsWorkspace(int n_framesIn, int n_atomsIn, bo
     mprinterr("Error: Could not allocate space for RMSD matrix on device for 2d rms calc.\n");
     return 1;
   }
-  mprintf("\tMemory used by 2drms coords on device: %s\n", ByteString(coords_bytes_, BYTE_DECIMAL).c_str());
-  mprintf("\tMemory used by 2drms matrix on device: %s\n", ByteString(matrix_bytes_, BYTE_DECIMAL).c_str());
 
   return 0;
 }

@@ -7,5 +7,7 @@ void SetComputeVersion(int);
 unsigned int MaxBlockDim_2D();
 /// Default floating point type
 typedef float FpType;
+/// \return Available device memory
+unsigned int GetDeviceMemory();
 }
 #endif

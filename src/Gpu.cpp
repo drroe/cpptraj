@@ -1,4 +1,7 @@
 #include "Gpu.h"
+#ifdef CUDA
+# include <cuda_runtime_api.h>
+#endif
 
 static unsigned int cpptraj_gpu_major_ = 0;
 
@@ -12,4 +15,17 @@ unsigned int CpptrajGpu::MaxBlockDim_2D() {
     return 16;
   else
     return 32;
+}
+
+unsigned int CpptrajGpu::GetDeviceMemory() {
+# ifdef CUDA
+  int device;
+  if ( cudaGetDevice( &device ) == cudaSuccess ) {
+    cudaDeviceProp deviceProp;
+    if ( cudaGetDeviceProperties( &deviceProp, device ) == cudaSuccess ) {
+      return deviceProp.totalGlobalMem;
+    }
+  }
+# endif
+  return 0;
 }
