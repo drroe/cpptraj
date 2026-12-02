@@ -29,6 +29,6 @@ class Cuda2dRmsWorkspace {
     int n_frames_;         ///< Number of frames
     bool fullMatrix_;      ///< If true allocate space for full RMS matrix, otherwise only upper triangle
 };
-/// 2D rms calculation
-int cuda_2d_rmsd(float const*, float*, Cuda2dRmsWorkspace&);
+/// 2D rms calculation, upper triangle matrix
+int cuda_2d_rmsd_UT(float const*, float*, Cuda2dRmsWorkspace&);
 #endif

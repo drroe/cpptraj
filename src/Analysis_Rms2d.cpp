@@ -215,7 +215,7 @@ int Analysis_Rms2d::calc_rms_2d(Frame& SelectedTgt, Frame& SelectedRef)
   }
   // Do the rms calc on gpu
   t_cuda_calc_.Start();
-  cuda_2d_rmsd( &coords[0], &rmsmat[0], WS );
+  cuda_2d_rmsd_UT( &coords[0], &rmsmat[0], WS );
   t_cuda_calc_.Stop();
   t_cuda_total_.Stop();
 # endif

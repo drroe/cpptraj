@@ -15,35 +15,36 @@
     } while (0)
 
 /** Kernel responsible for launching all rms calculations between all frames. */
-__global__ void compute_2d_rmsd_kernel(const float* __restrict__ coords,
-//                                       const float* __restrict__ G_norms,
-                                       float* __restrict__ rmsd_matrix,
-                                       int n_frames,
-                                       int n_atoms) {
-    int col = blockIdx.x * blockDim.x + threadIdx.x; //j
-    int row = blockIdx.y * blockDim.y + threadIdx.y; //i
+__global__ void compute_2d_rmsd_kernel_UT(const float* __restrict__ coords,
+//                                        const float* __restrict__ G_norms,
+                                          float* __restrict__ rmsd_matrix,
+                                          int n_frames,
+                                          int n_atoms)
+{
+  int col = blockIdx.x * blockDim.x + threadIdx.x; //j
+  int row = blockIdx.y * blockDim.y + threadIdx.y; //i
 
-    if (row >= n_frames || col >= n_frames || row >= col) return;
+  if (row >= n_frames || col >= n_frames || row >= col) return;
 
-    // row < col (i < j)
-    //if (i == j) {
-        //rmsd_matrix[i * n_frames + j] = 0.0f;
-        //return;
-    //}
+  // row < col (i < j)
+  //if (i == j) {
+      //rmsd_matrix[i * n_frames + j] = 0.0f;
+      //return;
+  //}
 
-    const float* frame_i = coords + (size_t)row * n_atoms * 3;
-    const float* frame_j = coords + (size_t)col * n_atoms * 3;
+  const float* frame_i = coords + (size_t)row * n_atoms * 3;
+  const float* frame_j = coords + (size_t)col * n_atoms * 3;
 
-    float val = cuda_rmsd_kabsch<float>(frame_i, frame_j, n_atoms);//, G_norms[i], G_norms[j], n_atoms);
+  float val = cuda_rmsd_kabsch<float>(frame_i, frame_j, n_atoms);//, G_norms[i], G_norms[j], n_atoms);
 
-    //rmsd_matrix[i * n_frames + j] = val;
-    //rmsd_matrix[j * n_frames + i] = val; // Equiv. to itgt*nframes + iref
-    size_t i = static_cast<size_t>( row );
-    size_t j = static_cast<size_t>( col );
-    size_t nX = static_cast<size_t>( n_frames );
-    size_t i1 = i + 1UL;
-    size_t idx = (( (nX * i) - ((i1 * i) / 2UL) ) + j - i1);
-    rmsd_matrix[idx] = val;
+  //rmsd_matrix[i * n_frames + j] = val;
+  //rmsd_matrix[j * n_frames + i] = val; // Equiv. to itgt*nframes + iref
+  size_t i = static_cast<size_t>( row );
+  size_t j = static_cast<size_t>( col );
+  size_t nX = static_cast<size_t>( n_frames );
+  size_t i1 = i + 1UL;
+  size_t idx = (( (nX * i) - ((i1 * i) / 2UL) ) + j - i1);
+  rmsd_matrix[idx] = val;
 }
 
 /** Kernel function responsible for centering the coordinates on the origin */
@@ -161,10 +162,12 @@ int Cuda2dRmsWorkspace::GetRmsMatrix(float* rmsd_matrixOut) {
 
 // -----------------------------------------------------------------------------
 
-/** Wrapper function responsible for allocating memory and launching the kernels. */
-int cuda_2d_rmsd(float const* coordsIn,
-                 float *rmsd_matrixOut,
-                 Cuda2dRmsWorkspace& WS)
+/** Wrapper function responsible for allocating memory and launching the kernels
+  * for 2d RMS (upper triangle, single set of coords.
+  */
+int cuda_2d_rmsd_UT(float const* coordsIn,
+                    float *rmsd_matrixOut,
+                    Cuda2dRmsWorkspace& WS)
 {
   if (!WS.IsAllocated()) {
     mprinterr("Internal Error: 2drms workspace is not allocated.\n");
@@ -196,7 +199,7 @@ int cuda_2d_rmsd(float const* coordsIn,
   dim3 blocks_2d((WS.N_frames() + threads_2d.x - 1) / threads_2d.x,
                  (WS.N_frames() + threads_2d.y - 1) / threads_2d.y);
   //compute_2d_rmsd_kernel<<<blocks_2d, threads_2d>>>(d_coords, d_G_norms, d_rmsd_matrix, n_frames, n_atoms);
-  compute_2d_rmsd_kernel<<<blocks_2d, threads_2d>>>(WS.D_Coords(), WS.D_Rmsd_Matrix(), WS.N_frames(), WS.N_atoms());
+  compute_2d_rmsd_kernel_UT<<<blocks_2d, threads_2d>>>(WS.D_Coords(), WS.D_Rmsd_Matrix(), WS.N_frames(), WS.N_atoms());
   CHECK_CUDA(cudaGetLastError());
 
   CHECK_CUDA(cudaDeviceSynchronize());
