@@ -8,8 +8,8 @@ class Cuda2dRmsWorkspace {
     Cuda2dRmsWorkspace();
     /// DESTRUCTOR
     ~Cuda2dRmsWorkspace();
-    /// Allocate device memory for # frames, # atoms
-    int Allocate2dRmsWorkspace(int, int);
+    /// Allocate device memory for # frames, # atoms. full matrix?
+    int Allocate2dRmsWorkspace(int, int, bool);
     /// Copy coordinates to device
     int CopyCoords(float const*);
     /// Copy rms matrix from device
@@ -27,6 +27,7 @@ class Cuda2dRmsWorkspace {
     size_t matrix_bytes_;  ///< Number of bytes taken up by the RMSD matrix on device.
     int n_atoms_;          ///< Number of atoms in a frame
     int n_frames_;         ///< Number of frames
+    bool fullMatrix_;      ///< If true allocate space for full RMS matrix, otherwise only upper triangle
 };
 /// 2D rms calculation
 int cuda_2d_rmsd(float const*, float*, Cuda2dRmsWorkspace&);

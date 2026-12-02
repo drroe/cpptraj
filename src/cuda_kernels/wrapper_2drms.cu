@@ -19,23 +19,30 @@ __global__ void compute_2d_rmsd_kernel(const float* __restrict__ coords,
                                        float* __restrict__ rmsd_matrix,
                                        int n_frames,
                                        int n_atoms) {
-    int j = blockIdx.x * blockDim.x + threadIdx.x;
-    int i = blockIdx.y * blockDim.y + threadIdx.y;
+    int col = blockIdx.x * blockDim.x + threadIdx.x; //j
+    int row = blockIdx.y * blockDim.y + threadIdx.y; //i
 
-    if (i >= n_frames || j >= n_frames || i > j) return;
+    if (row >= n_frames || col >= n_frames || row >= col) return;
 
-    if (i == j) {
+    // row < col (i < j)
+    //if (i == j) {
         //rmsd_matrix[i * n_frames + j] = 0.0f;
-        return;
-    }
+        //return;
+    //}
 
-    const float* frame_i = coords + i * n_atoms * 3;
-    const float* frame_j = coords + j * n_atoms * 3;
+    const float* frame_i = coords + (size_t)row * n_atoms * 3;
+    const float* frame_j = coords + (size_t)col * n_atoms * 3;
 
     float val = cuda_rmsd_kabsch<float>(frame_i, frame_j, n_atoms);//, G_norms[i], G_norms[j], n_atoms);
 
     //rmsd_matrix[i * n_frames + j] = val;
-    rmsd_matrix[j * n_frames + i] = val; // Equiv. to itgt*nframes + iref
+    //rmsd_matrix[j * n_frames + i] = val; // Equiv. to itgt*nframes + iref
+    size_t i = static_cast<size_t>( row );
+    size_t j = static_cast<size_t>( col );
+    size_t nX = static_cast<size_t>( n_frames );
+    size_t i1 = i + 1UL;
+    size_t idx = (( (nX * i) - ((i1 * i) / 2UL) ) + j - i1);
+    rmsd_matrix[idx] = val;
 }
 
 /** Kernel function responsible for centering the coordinates on the origin */
@@ -94,7 +101,7 @@ Cuda2dRmsWorkspace::~Cuda2dRmsWorkspace() {
   if (d_rmsd_matrix_ != 0) cudaFree(d_rmsd_matrix_);
 }
 
-int Cuda2dRmsWorkspace::Allocate2dRmsWorkspace(int n_framesIn, int n_atomsIn) {
+int Cuda2dRmsWorkspace::Allocate2dRmsWorkspace(int n_framesIn, int n_atomsIn, bool fullMatrixIn) {
   if (d_coords_ != 0) {
     cudaFree(d_coords_);
     d_coords_ = 0;
@@ -107,7 +114,13 @@ int Cuda2dRmsWorkspace::Allocate2dRmsWorkspace(int n_framesIn, int n_atomsIn) {
   n_frames_ = n_framesIn;
   n_atoms_ = n_atomsIn;
   coords_bytes_ = static_cast<size_t>(n_frames_) * n_atoms_ * 3 * sizeof(float);
-  matrix_bytes_ = static_cast<size_t>(n_frames_) * n_frames_ * sizeof(float);
+  fullMatrix_ = fullMatrixIn;
+  if (fullMatrix_)
+    matrix_bytes_ = static_cast<size_t>(n_frames_) * n_frames_ * sizeof(float);
+  else {
+    size_t elSize = ((size_t)n_frames_ * ((size_t)n_frames_ - 1UL) / 2UL);
+    matrix_bytes_ = elSize * sizeof(float);
+  }
   if (cudaMalloc(&d_coords_, coords_bytes_) != cudaSuccess) {
     mprinterr("Error: Could not allocate space for coordinates on device for 2d rms calc.\n");
     return 1;

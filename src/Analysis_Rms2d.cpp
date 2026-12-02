@@ -199,7 +199,7 @@ int Analysis_Rms2d::calc_rms_2d(Frame& SelectedTgt, Frame& SelectedRef)
   t_cuda_total_.Start();
   t_cuda_mem_.Start();
   Cuda2dRmsWorkspace WS;
-  if (WS.Allocate2dRmsWorkspace(TgtTraj_->Size(), SelectedTgt.Natom())) {
+  if (WS.Allocate2dRmsWorkspace(TgtTraj_->Size(), SelectedTgt.Natom(), false)) {
     mprinterr("Error: Could not allocate 2drms workspace for CUDA.\n");
     return 1;
   }
@@ -237,15 +237,25 @@ int Analysis_Rms2d::calc_rms_2d(Frame& SelectedTgt, Frame& SelectedRef)
                                       toOrigin[itgt].Dptr(), toOrigin[iref].Dptr(),
                                       total_mass);
       rmsdataset_->SetElement(iref, itgt, rmsd);
-#     ifdef CUDA
-      double delta = fabs(rmsd - rmsmat[itgt*TgtTraj_->Size() + iref]);
-      static const double tol = 0.000001;
-      if (delta > tol)
-        mprintf("DEBUG: %8u %8u CPU=%12.4f GPU=%12.4f Delta=%g\n", iref, itgt, rmsd,
-                rmsmat[itgt*TgtTraj_->Size() + iref], delta);
-#     endif
+//#     ifdef CUDA
+//      double delta = fabs(rmsd - rmsmat[itgt*TgtTraj_->Size() + iref]);
+//      if (delta > tol)
+//        mprintf("DEBUG: %8u %8u CPU=%12.4f GPU=%12.4f Delta=%g\n", iref, itgt, rmsd,
+//                rmsmat[itgt*TgtTraj_->Size() + iref], delta);
+//#     endif
     }
   }
+# ifdef CUDA
+  // Check delta
+  static const double tol = 0.000001;
+  const float* cpumat = (const float*)rmsdataset_->MatrixPtr();
+  for (unsigned int idx = 0; idx < rmsdataset_->Size(); idx++) {
+    double delta = fabs( cpumat[idx] - rmsmat[idx] );
+    if (delta > tol)
+        mprintf("DEBUG: %8u CPU=%12.4f GPU=%12.4f Delta=%g\n", idx,
+                cpumat[idx], rmsmat[idx], delta);
+  }
+# endif
   return 0;
 }
 
