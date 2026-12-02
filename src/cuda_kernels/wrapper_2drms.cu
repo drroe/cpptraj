@@ -173,18 +173,7 @@ int cuda_2d_rmsd_UT(float const* coordsIn,
     mprinterr("Internal Error: 2drms workspace is not allocated.\n");
     return 1;
   }
-//  size_t coords_bytes = static_cast<size_t>(n_frames) * n_atoms * 3 * sizeof(float);
-////  size_t norms_bytes = static_cast<size_t>(n_frames) * sizeof(float);
-//  size_t matrix_bytes = static_cast<size_t>(n_frames) * n_frames * sizeof(float);
 
-//  float *d_coords = nullptr;
-//  float *d_G_norms = nullptr;
-//  float *d_rmsd_matrix = nullptr;
-//  CHECK_CUDA(cudaMalloc(&d_coords, coords_bytes));
-////  CHECK_CUDA(cudaMalloc(&d_G_norms, norms_bytes));
-//  CHECK_CUDA(cudaMalloc(&d_rmsd_matrix, matrix_bytes));
-
-//  CHECK_CUDA(cudaMemcpy(d_coords, coordsIn, coords_bytes, cudaMemcpyHostToDevice));
   if (WS.CopyCoords(coordsIn)) return 1;
 
   // 1. Pre-center all frames
@@ -204,12 +193,7 @@ int cuda_2d_rmsd_UT(float const* coordsIn,
 
   CHECK_CUDA(cudaDeviceSynchronize());
 
-  //h_rmsd_matrix.resize(static_cast<size_t>(n_frames) * n_frames);
-  //CHECK_CUDA(cudaMemcpy(rmsd_matrixOut, d_rmsd_matrix, matrix_bytes, cudaMemcpyDeviceToHost));
   if (WS.GetRmsMatrix(rmsd_matrixOut)) return 1;
 
-//  cudaFree(d_coords);
-////  cudaFree(d_G_norms);
-//  cudaFree(d_rmsd_matrix);
   return 0;
 }
