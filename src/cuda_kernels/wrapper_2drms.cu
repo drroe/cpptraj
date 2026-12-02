@@ -1,3 +1,4 @@
+#include "wrapper_2drms.cuh"
 #include "../CpptrajStdio.h"
 #include "cuda_rmsd_kabsch.cuh"
 
@@ -77,46 +78,111 @@ __global__ void center_frames_kernel(float* __restrict__ coords,
   //G_norms[f] = g;
 }
 
+// -----------------------------------------------------------------------------
+Cuda2dRmsWorkspace::Cuda2dRmsWorkspace() :
+  d_coords_(0),
+  d_rmsd_matrix_(0),
+  coords_bytes_(0),
+  matrix_bytes_(0),
+  n_frames_(0),
+  n_atoms_(0)
+{}
+
+Cuda2dRmsWorkspace::~Cuda2dRmsWorkspace() {
+  if (d_coords_ != 0) cudaFree(d_coords_);
+  if (d_rmsd_matrix_ != 0) cudaFree(d_rmsd_matrix_);
+}
+
+int Cuda2dRmsWorkspace::Allocate2dRmsWorkspace(int n_framesIn, int n_atomsIn) {
+  if (d_coords_ != 0) {
+    cudaFree(d_coords_);
+    d_coords_ = 0;
+  }
+  if (d_rmsd_matrix_ != 0) {
+   cudaFree(d_rmsd_matrix_);
+   d_rmsd_matrix_ = 0;
+  }
+  
+  n_frames_ = n_framesIn;
+  n_atoms_ = n_atomsIn;
+  coords_bytes_ = static_cast<size_t>(n_frames_) * n_atoms_ * 3 * sizeof(float);
+  matrix_bytes_ = static_cast<size_t>(n_frames_) * n_frames_ * sizeof(float);
+  if (cudaMalloc(&d_coords_, coords_bytes_) != cudaSuccess) {
+    mprinterr("Error: Could not allocate space for coordinates on device for 2d rms calc.\n");
+    return 1;
+  }
+  if (cudaMalloc(&d_rmsd_matrix_, matrix_bytes_) != cudaSuccess) {
+    mprinterr("Error: Could not allocate space for RMSD matrix on device for 2d rms calc.\n");
+    return 1;
+  }
+
+  return 0;
+}
+
+int Cuda2dRmsWorkspace::CopyCoords(float const* coordsIn) {
+  if (cudaMemcpy(d_coords_, coordsIn, coords_bytes_, cudaMemcpyHostToDevice) != cudaSuccess) {
+    mprinterr("Error: Copy of coords to device failed for 2drms.\n");
+    return 1;
+  }
+  return 0;
+}
+
+int Cuda2dRmsWorkspace::GetRmsMatrix(float* rmsd_matrixOut) {
+  if (cudaMemcpy(rmsd_matrixOut, d_rmsd_matrix_, matrix_bytes_, cudaMemcpyDeviceToHost) != cudaSuccess) {
+    mprinterr("Error: Copy of RMS matrix from device failed for 2drms.\n");
+    return 1;
+  }
+  return 0;
+}
+
+// -----------------------------------------------------------------------------
+
 /** Wrapper function responsible for allocating memory and launching the kernels. */
-void cuda_2d_rmsd(float const* coordsIn,
-                  float *rmsd_matrixOut,
-                  int n_frames,
-                  int n_atoms)
+int cuda_2d_rmsd(float const* coordsIn,
+                 float *rmsd_matrixOut,
+                 Cuda2dRmsWorkspace& WS)
 {
-  size_t coords_bytes = static_cast<size_t>(n_frames) * n_atoms * 3 * sizeof(float);
-//  size_t norms_bytes = static_cast<size_t>(n_frames) * sizeof(float);
-  size_t matrix_bytes = static_cast<size_t>(n_frames) * n_frames * sizeof(float);
+  if (!WS.IsAllocated()) {
+    mprinterr("Internal Error: 2drms workspace is not allocated.\n");
+    return 1;
+  }
+//  size_t coords_bytes = static_cast<size_t>(n_frames) * n_atoms * 3 * sizeof(float);
+////  size_t norms_bytes = static_cast<size_t>(n_frames) * sizeof(float);
+//  size_t matrix_bytes = static_cast<size_t>(n_frames) * n_frames * sizeof(float);
 
-  float *d_coords = nullptr;
+//  float *d_coords = nullptr;
 //  float *d_G_norms = nullptr;
-  float *d_rmsd_matrix = nullptr;
-  CHECK_CUDA(cudaMalloc(&d_coords, coords_bytes));
-//  CHECK_CUDA(cudaMalloc(&d_G_norms, norms_bytes));
-  CHECK_CUDA(cudaMalloc(&d_rmsd_matrix, matrix_bytes));
+//  float *d_rmsd_matrix = nullptr;
+//  CHECK_CUDA(cudaMalloc(&d_coords, coords_bytes));
+////  CHECK_CUDA(cudaMalloc(&d_G_norms, norms_bytes));
+//  CHECK_CUDA(cudaMalloc(&d_rmsd_matrix, matrix_bytes));
 
-  CHECK_CUDA(cudaMemcpy(d_coords, coordsIn, coords_bytes, cudaMemcpyHostToDevice));
+//  CHECK_CUDA(cudaMemcpy(d_coords, coordsIn, coords_bytes, cudaMemcpyHostToDevice));
+  if (WS.CopyCoords(coordsIn)) return 1;
 
   // 1. Pre-center all frames
   int threads_1d = 256;
-  int blocks_1d = (n_frames + threads_1d - 1) / threads_1d;
+  int blocks_1d = (WS.N_frames() + threads_1d - 1) / threads_1d;
 //  center_frames_kernel<<<blocks_1d, threads_1d>>>(d_coords, d_G_norms, n_frames, n_atoms);
-  center_frames_kernel<<<blocks_1d, threads_1d>>>(d_coords, n_frames, n_atoms);
+  center_frames_kernel<<<blocks_1d, threads_1d>>>(WS.D_Coords(), WS.N_frames(), WS.N_atoms());
   CHECK_CUDA(cudaGetLastError());
 
   // 2. Compute pairwise RMSD
   dim3 threads_2d(16, 16);
-  dim3 blocks_2d((n_frames + threads_2d.x - 1) / threads_2d.x,
-                 (n_frames + threads_2d.y - 1) / threads_2d.y);
+  dim3 blocks_2d((WS.N_frames() + threads_2d.x - 1) / threads_2d.x,
+                 (WS.N_frames() + threads_2d.y - 1) / threads_2d.y);
   //compute_2d_rmsd_kernel<<<blocks_2d, threads_2d>>>(d_coords, d_G_norms, d_rmsd_matrix, n_frames, n_atoms);
-  compute_2d_rmsd_kernel<<<blocks_2d, threads_2d>>>(d_coords, d_rmsd_matrix, n_frames, n_atoms);
+  compute_2d_rmsd_kernel<<<blocks_2d, threads_2d>>>(WS.D_Coords(), WS.D_Rmsd_Matrix(), WS.N_frames(), WS.N_atoms());
   CHECK_CUDA(cudaGetLastError());
 
   CHECK_CUDA(cudaDeviceSynchronize());
 
   //h_rmsd_matrix.resize(static_cast<size_t>(n_frames) * n_frames);
-  CHECK_CUDA(cudaMemcpy(rmsd_matrixOut, d_rmsd_matrix, matrix_bytes, cudaMemcpyDeviceToHost));
+  //CHECK_CUDA(cudaMemcpy(rmsd_matrixOut, d_rmsd_matrix, matrix_bytes, cudaMemcpyDeviceToHost));
+  if (WS.GetRmsMatrix(rmsd_matrixOut)) return 1;
 
-  cudaFree(d_coords);
-//  cudaFree(d_G_norms);
-  cudaFree(d_rmsd_matrix);
+//  cudaFree(d_coords);
+////  cudaFree(d_G_norms);
+//  cudaFree(d_rmsd_matrix);
+  return 0;
 }

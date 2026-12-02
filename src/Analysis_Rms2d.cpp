@@ -195,6 +195,11 @@ Analysis::RetType Analysis_Rms2d::Analyze() {
 int Analysis_Rms2d::calc_rms_2d(Frame& SelectedTgt, Frame& SelectedRef)
 {
 # ifdef CUDA
+  Cuda2dRmsWorkspace WS;
+  if (WS.Allocate2dRmsWorkspace(TgtTraj_->Size(), SelectedTgt.Natom())) {
+    mprinterr("Error: Could not allocate 2drms workspace for CUDA.\n");
+    return 1;
+  }
   std::vector<float> coords;
   coords.reserve(TgtTraj_->Size() * SelectedTgt.Natom());
   std::vector<float> rmsmat(TgtTraj_->Size() * TgtTraj_->Size(), 0);
@@ -212,7 +217,7 @@ int Analysis_Rms2d::calc_rms_2d(Frame& SelectedTgt, Frame& SelectedRef)
                                 toOrigin[idx].Dptr(), total_mass );
   }
 # ifdef CUDA
-  cuda_2d_rmsd( &coords[0], &rmsmat[0], TgtTraj_->Size(), SelectedTgt.Natom() );
+  cuda_2d_rmsd( &coords[0], &rmsmat[0], WS );
 # endif
   // Nested loop
   for (unsigned int iref = 0; iref != TgtTraj_->Size(); iref++) {
