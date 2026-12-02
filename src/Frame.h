@@ -4,7 +4,6 @@
 #include "AtomMask.h"
 #include "Box.h"
 #include "CoordinateInfo.h"
-#include "Timer.h"
 // Forward declarations
 class Atom;
 /// Hold coordinates, perform various operations/transformations on them.
@@ -139,7 +138,6 @@ class Frame {
     inline const double* xAddress() const { return X_;                }
     inline const double* vAddress() const { return V_;                }
     inline const double* fAddress() const { return F_;                }
-    inline const double* massAddress() const { return &Mass_[0];      }
     inline const double* tAddress() const { return &T_;               }
     inline const double* mAddress() const { return &time_;            }
     inline const int* iAddress()    const { return &remd_indices_[0]; }
@@ -297,7 +295,6 @@ class Frame {
     int BcastFrame(Parallel::Comm const&);
     int SumToMaster(Parallel::Comm const&);
 #   endif
-    static void PrintTiming() ;
   private:
     static const size_t COORDSIZE_;
     static const size_t BOXSIZE_;
@@ -319,13 +316,6 @@ class Frame {
     int crdidx_;    ///< overall coordinate index.
     Darray Mass_;   ///< Masses.
     bool memIsExternal_; ///< True if Frame is not responsible for freeing memory.
-
-    static Timer t_total_;
-    static Timer t_trans_;
-    static Timer t_covar_;
-    static Timer t_matmult_;
-    static Timer t_diag_;
-    static Timer t_findrot_;
 
     void swap(Frame&, Frame&);
     inline bool ReallocateX(int);

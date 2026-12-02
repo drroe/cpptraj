@@ -3,7 +3,6 @@
 #include "StringRoutines.h" // integerToString
 #include "DataSet_Mesh.h"
 #include "DataSet_Vector.h"
-#include <cmath> // DEBUG
 
 // CONSTRUCTOR
 Action_Rmsd::Action_Rmsd() :
@@ -49,7 +48,6 @@ Action::RetType Action_Rmsd::Init(ArgList& actionArgs, ActionInit& init, int deb
       mode_ = NONE;
   }
   useMass_ = actionArgs.hasKey("mass");
-  RMScalc_.SetUseMass( useMass_ );
   DataFile* outfile = init.DFL().AddDataFile(actionArgs.GetStringKey("out"), actionArgs);
   DataFile* matricesOut = 0;
   DataFile* vecsOut = 0;
@@ -359,17 +357,6 @@ Action::RetType Action_Rmsd::Setup(ActionSetup& setup) {
   return Action::OK;
 }
 
-static inline void compare_rms(double rold, double rnew)
-{
-  const double TOL = 0.0000000000001;
-  double diff = fabs(rold - rnew);
-  //double pcte = diff / rold;
-  if (diff > TOL) {
-    //mprinterr("RMSD differs: Rold= %g  Rnew= %g  AbsDelta= %g  PctE= %g\n", rold, rnew, diff, pcte);
-    mprinterr("RMSD differs: Rold= %g  Rnew= %g  AbsDelta= %g\n", rold, rnew, diff);
-  }
-}
-
 // Action_Rmsd::DoAction()
 Action::RetType Action_Rmsd::DoAction(int frameNum, ActionFrame& frm) {
   // Perform any needed reference actions
@@ -379,17 +366,10 @@ Action::RetType Action_Rmsd::DoAction(int frameNum, ActionFrame& frm) {
   Action::RetType err = Action::OK;
   // Set selected frame atoms. Masses have already been set.
   tgtFrame_.SetCoordinates(frm.Frm(), tgtMask_);
-  // DEBUG - Copy frame
-  Frame frameCopy = tgtFrame_;
   if (!fit_)
     rmsdval = tgtFrame_.RMSD_NoFit(REF_.SelectedRef(), useMass_);
   else {
-    t_oldrms_.Start();
     rmsdval = tgtFrame_.RMSD_CenteredRef(REF_.SelectedRef(), rot_, tgtTrans_, useMass_);
-    t_oldrms_.Stop();
-    Matrix_3x3 R2; Vec3 T2;
-    double rms2 = RMScalc_.RMSD_Fit( frameCopy, REF_.SelectedRef(), R2, T2);
-    compare_rms(rmsdval, rms2);
     if (rmatrices_ != 0) rmatrices_->Add(frameNum, rot_.Dptr());
     if (tvecType_ == COMBINED)
       tvecs_->AddVxyz( tgtTrans_ + REF_.RefTrans() );
@@ -441,9 +421,6 @@ Action::RetType Action_Rmsd::DoAction(int frameNum, ActionFrame& frm) {
   * file options. Calculate averages if requested.
   */
 void Action_Rmsd::Print() {
-  t_oldrms_.WriteTiming(1,"Old RMS");
-  Frame::PrintTiming();
-  RMScalc_.PrintTiming();
   if (!perres_ || ResidueRMS_.empty()) return;
   // Per-residue output file
   if (perresout_ != 0) {
