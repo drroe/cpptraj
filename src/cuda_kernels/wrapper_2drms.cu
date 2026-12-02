@@ -88,6 +88,46 @@ __global__ void center_frames_kernel(float* __restrict__ coords,
   //G_norms[f] = g;
 }
 
+/** Kernel function responsible for centering the coordinates on the origin, mass-weighted */
+__global__ void mw_center_frames_kernel(float* __restrict__ coords,
+                                        float* __restrict__ masses,
+                                        int n_frames,
+                                        int n_atoms)
+{
+  int ifrm = blockIdx.x * blockDim.x + threadIdx.x;
+  if (ifrm >= n_frames) return;
+
+  float cx = 0.0f;
+  float cy = 0.0f;
+  float cz = 0.0f;
+  float total_mass = 0.0f;
+  int base = ifrm * n_atoms * 3;
+
+  // 1. Compute centroid
+  for (int a = 0; a < n_atoms; ++a) {
+      float mass = masses[a];
+      total_mass += mass;
+      cx += coords[base + a * 3    ]*mass;
+      cy += coords[base + a * 3 + 1]*mass;
+      cz += coords[base + a * 3 + 2]*mass;
+  }
+  float inv_n = 1.0f / total_mass;
+  cx *= inv_n;
+  cy *= inv_n;
+  cz *= inv_n;
+
+  // 2. Shift coordinates 
+  for (int a = 0; a < n_atoms; ++a) {
+      float x = coords[base + a * 3    ] - cx;
+      float y = coords[base + a * 3 + 1] - cy;
+      float z = coords[base + a * 3 + 2] - cz;
+
+      coords[base + a * 3    ] = x;
+      coords[base + a * 3 + 1] = y;
+      coords[base + a * 3 + 2] = z;
+  }
+}
+
 // -----------------------------------------------------------------------------
 Cuda2dRmsWorkspace::Cuda2dRmsWorkspace() :
   d_coords_(0),
