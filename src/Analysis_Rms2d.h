@@ -38,5 +38,10 @@ class Analysis_Rms2d: public Analysis {
     DataSet_MatrixFlt* rmsdataset_;
     DataSet* Ct_;
     Cpptraj::FrameDist_RMSD RMScalc_;
+#   ifdef CUDA
+    Timer t_cuda_total_;
+    Timer t_cuda_mem_;
+    Timer t_cuda_calc_;
+#   endif
 };
 #endif

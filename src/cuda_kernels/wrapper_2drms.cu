@@ -1,6 +1,7 @@
 #include "wrapper_2drms.cuh"
-#include "../CpptrajStdio.h"
 #include "cuda_rmsd_kabsch.cuh"
+#include "../CpptrajStdio.h"
+#include "../StringRoutines.h"
 
 #define CHECK_CUDA(call)                                                       \
     do {                                                                       \
@@ -115,6 +116,8 @@ int Cuda2dRmsWorkspace::Allocate2dRmsWorkspace(int n_framesIn, int n_atomsIn) {
     mprinterr("Error: Could not allocate space for RMSD matrix on device for 2d rms calc.\n");
     return 1;
   }
+  mprintf("\tMemory used by 2drms coords on device: %s\n", ByteString(coords_bytes_, BYTE_DECIMAL).c_str());
+  mprintf("\tMemory used by 2drms matrix on device: %s\n", ByteString(matrix_bytes_, BYTE_DECIMAL).c_str());
 
   return 0;
 }

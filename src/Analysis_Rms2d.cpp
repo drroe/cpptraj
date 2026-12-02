@@ -195,6 +195,9 @@ Analysis::RetType Analysis_Rms2d::Analyze() {
 int Analysis_Rms2d::calc_rms_2d(Frame& SelectedTgt, Frame& SelectedRef)
 {
 # ifdef CUDA
+  // Allocate device memory
+  t_cuda_total_.Start();
+  t_cuda_mem_.Start();
   Cuda2dRmsWorkspace WS;
   if (WS.Allocate2dRmsWorkspace(TgtTraj_->Size(), SelectedTgt.Natom())) {
     mprinterr("Error: Could not allocate 2drms workspace for CUDA.\n");
@@ -203,22 +206,27 @@ int Analysis_Rms2d::calc_rms_2d(Frame& SelectedTgt, Frame& SelectedRef)
   std::vector<float> coords;
   coords.reserve(TgtTraj_->Size() * SelectedTgt.Natom());
   std::vector<float> rmsmat(TgtTraj_->Size() * TgtTraj_->Size(), 0);
+  t_cuda_mem_.Stop();
+  // Put selected coordinates into memory
+  for (unsigned int idx = 0; idx != TgtTraj_->Size(); idx++) {
+    TgtTraj_->GetFrame( idx, SelectedTgt, TgtMask_ );
+    for (int ii = 0; ii != SelectedTgt.size(); ii++)
+      coords.push_back( SelectedTgt[ii] );
+  }
+  // Do the rms calc on gpu
+  t_cuda_calc_.Start();
+  cuda_2d_rmsd( &coords[0], &rmsmat[0], WS );
+  t_cuda_calc_.Stop();
+  t_cuda_total_.Stop();
 # endif
   // Get translations to origin
   std::vector<Vec3> toOrigin(TgtTraj_->Size(), Vec3(0.0));
   double total_mass = 0;
   for (unsigned int idx = 0; idx != TgtTraj_->Size(); idx++) {
     TgtTraj_->GetFrame( idx, SelectedTgt, TgtMask_ );
-#   ifdef CUDA
-    for (unsigned int ii = 0; ii != SelectedTgt.size(); ii++)
-      coords.push_back( SelectedTgt[ii] );
-#   endif
     RMScalc_.CalcTransToOrigin( SelectedTgt.xAddress(), SelectedTgt.massAddress(), SelectedTgt.Natom(),
                                 toOrigin[idx].Dptr(), total_mass );
   }
-# ifdef CUDA
-  cuda_2d_rmsd( &coords[0], &rmsmat[0], WS );
-# endif
   // Nested loop
   for (unsigned int iref = 0; iref != TgtTraj_->Size(); iref++) {
     RefTraj_->GetFrame( iref, SelectedRef, RefMask_ );
@@ -231,8 +239,10 @@ int Analysis_Rms2d::calc_rms_2d(Frame& SelectedTgt, Frame& SelectedRef)
       rmsdataset_->SetElement(iref, itgt, rmsd);
 #     ifdef CUDA
       double delta = fabs(rmsd - rmsmat[itgt*TgtTraj_->Size() + iref]);
-      mprintf("DEBUG: %8u %8u CPU=%12.4f GPU=%12.4f Delta=%g\n", iref, itgt, rmsd,
-              rmsmat[itgt*TgtTraj_->Size() + iref], delta);
+      static const double tol = 0.000001;
+      if (delta > tol)
+        mprintf("DEBUG: %8u %8u CPU=%12.4f GPU=%12.4f Delta=%g\n", iref, itgt, rmsd,
+                rmsmat[itgt*TgtTraj_->Size() + iref], delta);
 #     endif
     }
   }
@@ -347,6 +357,9 @@ int Analysis_Rms2d::Calculate_2D() {
   if (Ct_ != 0) CalcAutoCorr( );
 */
   RMScalc_.PrintTiming();
+  t_cuda_total_.WriteTiming(1, "CUDA total");
+  t_cuda_mem_.WriteTiming( 2, "CUDA Mem ", t_cuda_total_.Total());
+  t_cuda_calc_.WriteTiming(2, "CUDA Calc", t_cuda_total_.Total());
   return 0;
 }
 
