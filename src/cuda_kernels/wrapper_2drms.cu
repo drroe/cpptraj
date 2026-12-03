@@ -172,7 +172,7 @@ Cuda2dRmsWorkspace::~Cuda2dRmsWorkspace() {
   if (d_mass_ != 0) cudaFree(d_mass_);
 }
 
-int Cuda2dRmsWorkspace::Allocate2dRmsWorkspace(int n_framesIn, int n_atomsIn, bool fullMatrixIn) {
+void Cuda2dRmsWorkspace::Free() {
   if (d_coords_ != 0) {
     cudaFree(d_coords_);
     d_coords_ = 0;
@@ -185,6 +185,10 @@ int Cuda2dRmsWorkspace::Allocate2dRmsWorkspace(int n_framesIn, int n_atomsIn, bo
     cudaFree(d_mass_);
     d_mass_ = 0;
   }
+}
+
+int Cuda2dRmsWorkspace::Allocate2dRmsWorkspace(int n_framesIn, int n_atomsIn, bool fullMatrixIn) {
+  Free();
 
   n_frames_ = n_framesIn;
   n_atoms_ = n_atomsIn;

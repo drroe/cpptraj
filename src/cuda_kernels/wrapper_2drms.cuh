@@ -12,6 +12,8 @@ class Cuda2dRmsWorkspace {
     int Allocate2dRmsWorkspace(int, int, bool);
     /// Allocate device memory for masses and copy to device
     int AllocateMass(const double*);
+    /// Free all device memory
+    void Free();
     /// Copy coordinates to device
     int CopyCoords(float const*);
     /// Copy rms matrix from device
