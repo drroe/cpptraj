@@ -1,5 +1,5 @@
-#ifndef INC_CUDA_RMSD_KABSCH_H
-#define INC_CUDA_RMSD_KABSCH_H
+#ifndef INC_CUDA_RMSD_KABSCH_CUH
+#define INC_CUDA_RMSD_KABSCH_CUH
 #include "cuda_kabsch.cuh"
 /** Calculate best-fit RMSD. Both Tgt and Ref must already be at the origin */
 template <typename Real>

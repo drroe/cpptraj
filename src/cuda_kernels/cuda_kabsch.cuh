@@ -1,5 +1,5 @@
-#ifndef INC_CUDA_KABSCH_H
-#define INC_CUDA_KABSCH_H
+#ifndef INC_CUDA_KABSCH_CUH
+#define INC_CUDA_KABSCH_CUH
 #include "cuda_diag_3x3.cuh"
 /*! \file cuda_kabsch.cuh
  *  \brief CUDA Implementation of the Kabsch algorithm for finding the optimal rotation matrix between two sets of coordinates.

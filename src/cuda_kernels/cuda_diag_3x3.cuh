@@ -1,5 +1,5 @@
-#ifndef INC_CUDA_DIAG_3X3_H
-#define INC_CUDA_DIAG_3X3_H
+#ifndef INC_CUDA_DIAG_3X3_CUH
+#define INC_CUDA_DIAG_3X3_CUH
 #include <cuda/std/complex>
 /*! \file cuda_diag_3x3.cuh
  *  \brief Analytical diagonalization of 3x3 symmetric matrices for GPU.
