@@ -140,8 +140,15 @@ int Analysis_PCA::fitAndCenter(Farray& coords, DataSet_Coords* Traj) const {
 //  for (Farray::iterator v1 = Veci.begin(); v1 != Veci.end(); ++v1)
 //    *(v2++) -= ( *v1 * *v1 );
   // Matrix
-  static const unsigned int element_size = 3;
   Real* mat = &Mat[0];
+  for (unsigned int ii = 0; ii < frameSize; ii++) {
+    for (unsigned int jj = ii; jj < frameSize; jj++) {
+      *mat = (*mat - (Veci[ii] * Veci[jj]));
+      ++mat;
+    }
+  }
+/*
+  static const unsigned int element_size = 3;
   for (Farray::iterator v1idx2 = Veci.begin(); v1idx2 != Veci.end(); v1idx2 += element_size)
   {
     //if (Mat_->Meta().ScalarType() == MetaData::MWCOVAR)
@@ -167,7 +174,7 @@ int Analysis_PCA::fitAndCenter(Farray& coords, DataSet_Coords* Traj) const {
       }
     }
     //++m2;
-  }
+  }*/
   // DEBUG
   for (unsigned int yIn = 0; yIn < frameSize; yIn++) {
     for (unsigned int xIn = 0; xIn < frameSize; xIn++) {
