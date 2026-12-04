@@ -19,6 +19,10 @@ void normalize(Real* vIn) {
 template <typename Real>
 void Kabsch(Real const* cov, Real& sig3, Real* Rot, Real* Eigenvalue)
 {
+//  static const char* Title1 = "cov1"; // DEBUG
+//  mprintf("    %s %16.10f %16.10f %16.10f\n", Title1, cov[0], cov[1], cov[2]); // DEBUG
+//  mprintf("    %s %16.10f %16.10f %16.10f\n", Title1, cov[3], cov[4], cov[5]); // DEBUG
+//  mprintf("    %s %16.10f %16.10f %16.10f\n", Title1, cov[6], cov[7], cov[8]); // DEBUG
   // calculate Kabsch matrix multiplied by its transpose: RtR
   Real Evector[9];
   Evector[0] = cov[0]*cov[0] + cov[1]*cov[1] + cov[2]*cov[2];
@@ -35,8 +39,11 @@ void Kabsch(Real const* cov, Real& sig3, Real* Rot, Real* Eigenvalue)
   //Real Eigenvalue[3];
   //if (Evector.Diagonalize_Sort( Eigenvalue )) return 0;
   Diag_3x3_Sort<Real>( Evector, Eigenvalue );
-  //Evector.Print("Evector1");
-  //Eigenvalue.Print("Evalue1");
+//  static const char* Title = "Evector1"; // DEBUG
+//  mprintf("    %s %16.10f %16.10f %16.10f\n", Title, Evector[0], Evector[1], Evector[2]); // DEBUG
+//  mprintf("    %s %16.10f %16.10f %16.10f\n", Title, Evector[3], Evector[4], Evector[5]); // DEBUG
+//  mprintf("    %s %16.10f %16.10f %16.10f\n", Title, Evector[6], Evector[7], Evector[8]); // DEBUG
+//  mprintf("    %s: %8.4f %8.4f %8.4f\n", "Evalue1", Eigenvalue[0], Eigenvalue[1], Eigenvalue[2]); // DEBUG
   // a3 = a1 x a2
   Evector[6] = (Evector[1]*Evector[5]) - (Evector[2]*Evector[4]); 
   Evector[7] = (Evector[2]*Evector[3]) - (Evector[0]*Evector[5]); 
