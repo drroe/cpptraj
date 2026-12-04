@@ -131,6 +131,7 @@ COMMON_SOURCES= \
         Analysis_Multicurve.cpp \
         Analysis_MultiHist.cpp \
         Analysis_Overlap.cpp \
+        Analysis_PCA.cpp \
         Analysis_PhiPsi.cpp \
         Analysis_Project.cpp \
         Analysis_Regression.cpp \
