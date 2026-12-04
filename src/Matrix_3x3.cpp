@@ -86,10 +86,10 @@ void Matrix_3x3::Zero() {
 // Matrix_3x3::Print()
 void Matrix_3x3::Print(const char* Title) const 
 {
-  mprintf("    %s\n",Title);
-  mprintf("     %16.10f %16.10f %16.10f\n", M_[0], M_[1], M_[2]);
-  mprintf("     %16.10f %16.10f %16.10f\n", M_[3], M_[4], M_[5]);
-  mprintf("     %16.10f %16.10f %16.10f\n", M_[6], M_[7], M_[8]);
+  //mprintf("    %s\n",Title);
+  mprintf("    %s %16.10f %16.10f %16.10f\n", Title, M_[0], M_[1], M_[2]);
+  mprintf("    %s %16.10f %16.10f %16.10f\n", Title, M_[3], M_[4], M_[5]);
+  mprintf("    %s %16.10f %16.10f %16.10f\n", Title, M_[6], M_[7], M_[8]);
 }
 
 // -----------------------------------------------------------------------------
