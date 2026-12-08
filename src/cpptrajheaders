@@ -86,6 +86,7 @@ CPPTRAJ_HEADERS = \
         ./Action_STFC_Diffusion.h \
         ./Action_Strip.h \
         ./Action_Surf.h \
+        ./Action_SurfaceTension.h \
         ./Action_SymmetricRmsd.h \
         ./Action_Temperature.h \
         ./Action_Test.h \
@@ -345,6 +346,7 @@ CPPTRAJ_HEADERS = \
         ./Exec_Source.h \
         ./Exec_SplitCoords.h \
         ./Exec_System.h \
+        ./Exec_TIMap.h \
         ./Exec_Top.h \
         ./Exec_Traj.h \
         ./Exec_UpdateParameters.h \
@@ -486,6 +488,7 @@ CPPTRAJ_HEADERS = \
         ./StringRoutines.h \
         ./StructureCheck.h \
         ./StructureMapper.h \
+        ./TIMatch.h \
         ./SymbolExporting.h \
         ./SymmetricRmsdCalc.h \
         ./SymmetricTensor.h \

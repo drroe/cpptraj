@@ -16,9 +16,11 @@ include Energy/energyfiles
 ENERGY_SOURCEFILES=$(ENERGY_SOURCES:%.cpp=Energy/%.cpp)
 include HB/hbfiles
 HB_SOURCEFILES=$(HB_SOURCES:%.cpp=HB/%.cpp)
+include Mdance/mdancefiles
+MDANCE_SOURCEFILES=$(MDANCE_SOURCES:%.cpp=Mdance/%.cpp)
 
 # All object files
-OBJECTS=$(SOURCES:.cpp=.o) $(CSOURCES:.c=.o) $(CLUSTER_SOURCEFILES:.cpp=.o) $(STRUCTURE_SOURCEFILES:.cpp=.o) $(PARM_SOURCEFILES:.cpp=.o) $(ENERGY_SOURCEFILES:.cpp=.o) $(HB_SOURCEFILES:.cpp=.o)
+OBJECTS=$(SOURCES:.cpp=.o) $(CSOURCES:.c=.o) $(CLUSTER_SOURCEFILES:.cpp=.o) $(STRUCTURE_SOURCEFILES:.cpp=.o) $(PARM_SOURCEFILES:.cpp=.o) $(ENERGY_SOURCEFILES:.cpp=.o) $(HB_SOURCEFILES:.cpp=.o) $(MDANCE_SOURCEFILES:.cpp=.o)
 
 # General rules
 .cpp.o:
@@ -38,6 +40,7 @@ showsources:
 	@echo $(PARM_SOURCEFILES)
 	@echo $(ENERGY_SOURCEFILES)
 	@echo $(HB_SOURCEFILES)
+	@echo $(MDANCE_SOURCEFILES)
 
 showobjects:
 	@echo $(OBJECTS)
@@ -163,7 +166,8 @@ depend: findDepend
 	cd Parm && $(MAKE) depend
 	cd Energy && $(MAKE) depend
 	cd HB && $(MAKE) depend
-	./findDepend $(SOURCES) $(CSOURCES) $(CLUSTER_SOURCEFILES) $(STRUCTURE_SOURCEFILES) $(PARM_SOURCEFILES) $(ENERGY_SOURCEFILES) $(HB_SOURCEFILES) > cpptrajdepend
+	cd Mdance && $(MAKE) depend
+	./findDepend $(SOURCES) $(CSOURCES) $(CLUSTER_SOURCEFILES) $(STRUCTURE_SOURCEFILES) $(PARM_SOURCEFILES) $(ENERGY_SOURCEFILES) $(HB_SOURCEFILES) $(MDANCE_SOURCEFILES) > cpptrajdepend
 
 dependclean:
 	$(DEL_FILE) FindDepend.o findDepend
@@ -180,6 +184,7 @@ clean:
 	cd Parm && $(MAKE) clean
 	cd Energy && $(MAKE) clean
 	cd HB && $(MAKE) clean
+	cd Mdance && $(MAKE) clean
 	cd tng && $(MAKE) clean
 
 uninstall_lib:
@@ -206,6 +211,7 @@ uninstall: uninstall_lib uninstall_inc
 	cd Parm && $(MAKE) uninstall
 	cd Energy && $(MAKE) uninstall
 	cd HB && $(MAKE) uninstall
+	cd Mdance && $(MAKE) uninstall
 
 # Header dependencies
 include cpptrajdepend
