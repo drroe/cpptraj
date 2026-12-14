@@ -81,7 +81,11 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
 
   DataSet_Coords* fragment_bb = load_fragment(fragments, dir, "backbone", backbone);
   if (fragment_bb == 0) return CpptrajState::ERR;
-  mprintf("\tBackbone fragment: %s\n", fragment_bb->legend());
+  //mprintf("\tBackbone fragment: %s\n", fragment_bb->legend());
+  DataSet_Coords* fragment_sugar = load_fragment(fragments, dir, "sugar", sugar);
+  if (fragment_sugar == 0) return CpptrajState::ERR;
+  DataSet_Coords* fragment_base = load_fragment(fragments, dir, "base", base);
+  if (fragment_base == 0) return CpptrajState::ERR;
 
   return CpptrajState::OK;
 }
