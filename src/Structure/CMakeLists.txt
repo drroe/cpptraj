@@ -13,6 +13,7 @@ target_sources(cpptraj_common_obj PRIVATE
   ${CMAKE_CURRENT_LIST_DIR}/LeastSquaresPlane.cpp
   ${CMAKE_CURRENT_LIST_DIR}/MetalCenterFinder.cpp
   ${CMAKE_CURRENT_LIST_DIR}/Model.cpp
+  ${CMAKE_CURRENT_LIST_DIR}/ModularRes.cpp
   ${CMAKE_CURRENT_LIST_DIR}/OldBuilder.cpp
   ${CMAKE_CURRENT_LIST_DIR}/PdbCleaner.cpp
   ${CMAKE_CURRENT_LIST_DIR}/RingFinder.cpp

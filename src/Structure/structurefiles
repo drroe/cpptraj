@@ -13,6 +13,7 @@ STRUCTURE_SOURCES= \
   LeastSquaresPlane.cpp \
   MetalCenterFinder.cpp \
   Model.cpp \
+  ModularRes.cpp \
   OldBuilder.cpp \
   PdbCleaner.cpp \
   RingFinder.cpp \
