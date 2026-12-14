@@ -1,5 +1,6 @@
 #include "Exec_ModXNA.h"
 #include "CpptrajStdio.h"
+#include "DataIO_Coords.h"
 
 // Exec_ModXNA::Help()
 void Exec_ModXNA::Help() const
@@ -69,9 +70,39 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
     }
   }
 
+  // Info
   mprintf("    MODXNA: %s = backbone %s, sugar %s, base %s\n", name.c_str(), backbone.c_str(), sugar.c_str(), base.c_str());
   mprintf("\tModXNA directory: %s\n", dir.c_str());
   if (!outfile.empty())
     mprintf("\tOutput to file %s\b", outfile.c_str());
-  return CpptrajState::ERR;
+
+  // Load up each fragment
+  DataSetList fragments;
+
+  DataSet_Coords* fragment_bb = load_fragment(fragments, dir, "backbone", backbone);
+  if (fragment_bb == 0) return CpptrajState::ERR;
+  mprintf("\tBackbone fragment: %s\n", fragment_bb->legend());
+
+  return CpptrajState::OK;
+}
+
+DataSet_Coords* Exec_ModXNA::load_fragment(DataSetList& fragments,
+                                           std::string const& dir, std::string const& subdir, std::string const& fragName)
+const
+{
+  std::string fname = dir + "/lib_" + subdir + "/" + fragName + ".mol2";
+  mprintf("\tLoading %s fragment from %s\n", subdir.c_str(), fname.c_str());
+
+  DataIO_Coords infile;
+  if (infile.ReadData(fname, fragments, subdir)) {
+    mprinterr("Error: Failed to load %s fragment from file %s\n", subdir.c_str(), fname.c_str());
+    return 0;
+  }
+
+  DataSet* ds = infile.added_back();
+  if (ds->Group() != DataSet::COORDINATES) {
+    mprinterr("Internal Error: Exec_ModXNA::load_fragment(): Set '%s' is not coordinates\n", ds->legend());
+    return 0;
+  }
+  return static_cast<DataSet_Coords*>( ds );
 }
