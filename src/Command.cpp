@@ -78,6 +78,7 @@
 #include "Exec_UpdateParameters.h"
 #include "Exec_Desc.h"
 #include "Exec_FixAtomNames.h"
+#include "Exec_ParmSearch.h"
 // ----- ACTION ----------------------------------------------------------------
 #include "Action_Angle.h"
 #include "Action_Distance.h"
@@ -328,6 +329,7 @@ void Command::Init() {
   Command::AddCmd( new Exec_ParmBox(),       Cmd::EXE, 1, "parmbox" );
   Command::AddCmd( new Exec_ParmInfo(),      Cmd::EXE, 1, "parminfo" );
   Command::AddCmd( new Exec_ParmSolvent(),   Cmd::EXE, 1, "solvent" );
+  Command::AddCmd( new Exec_ParmSearch(),    Cmd::EXE, 1, "parmsearch" );
   Command::AddCmd( new Exec_ParmStrip(),     Cmd::EXE, 1, "parmstrip" );
   Command::AddCmd( new Exec_ParmWrite(),     Cmd::EXE, 1, "parmwrite" );
   Command::AddCmd( new Exec_ResInfo(),       Cmd::EXE, 1, "resinfo" );

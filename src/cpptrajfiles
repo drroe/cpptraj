@@ -308,6 +308,7 @@ COMMON_SOURCES= \
         Exec_Mutate.cpp \
         Exec_ParallelAnalysis.cpp \
         Exec_ParmBox.cpp \
+        Exec_ParmSearch.cpp \
         Exec_ParmSolvent.cpp \
         Exec_ParmStrip.cpp \
         Exec_ParmWrite.cpp \
