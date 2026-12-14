@@ -19,5 +19,6 @@ class Exec_ParmSearch : public Exec {
     void get_sets(SetArray&, DataSetList const&, std::string const&) const;
 
     int search_bond_params(DataSet_Parameters const*, Sarray const&) const;
+    int search_angle_params(DataSet_Parameters const*, Sarray const&) const;
 };
 #endif

@@ -42,9 +42,6 @@ Exec::RetType Exec_ParmSearch::Execute(CpptrajState& State, ArgList& argIn)
     searchType = ANGLES;
   else if (argIn.hasKey("dih"))
     searchType = DIHEDRALS;
-  else
-    searchType = BONDS;
-  mprintf("\tSearching for %s parameters.\n", searchStr_[searchType]);
 
   // Get types
   std::string typesArg = argIn.GetStringKey("types");
@@ -59,6 +56,17 @@ Exec::RetType Exec_ParmSearch::Execute(CpptrajState& State, ArgList& argIn)
       mprintf(" %s", it->c_str());
     mprintf("\n");
   }
+
+  // Base search off types if not specified
+  if (searchType == UNKNOWN_SEARCH) {
+    if (types.size() == 2)
+      searchType = BONDS;
+    else if (types.size() == 3)
+      searchType = ANGLES;
+    else
+      searchType = BONDS;
+  }
+  mprintf("\tSearching for %s parameters.\n", searchStr_[searchType]);
 
   // Get parameter sets to search
   std::string setArg = argIn.GetStringNext();
@@ -87,9 +95,10 @@ Exec::RetType Exec_ParmSearch::Execute(CpptrajState& State, ArgList& argIn)
   for (SetArray::const_iterator it = paramSets.begin(); it != paramSets.end(); ++it) {
     //mprintf("  %s\n", (*it)->legend());
   
-    if (searchType == BONDS) {
+    if (searchType == BONDS)
       err += search_bond_params( *it, types );
-    }
+    else if (searchType == ANGLES)
+      err += search_angle_params( *it, types );
   }
   if (err != 0)
     return CpptrajState::ERR;
@@ -118,6 +127,23 @@ const
   ParmHolder<BondParmType>::const_iterator bp = setIn->BP().GetParam( TNH );
   if (bp != setIn->BP().end())
     mprintf("%-2s-%-2s  %7.2f %7.2f %s\n", *TNH[0], *TNH[1], bp->second.Rk(), bp->second.Req(), setIn->legend());
+
+  return 0;
+}
+
+/** Search for angle parameters */
+int Exec_ParmSearch::search_angle_params(DataSet_Parameters const* setIn, Sarray const& typesIn)
+const
+{
+  if (typesIn.size() != 3) {
+    mprinterr("Error: Expected 3 atom types for angle search, got %zu\n", typesIn.size());
+    return 1;
+  }
+  TypeNameHolder TNH = toTNH(typesIn);
+
+  ParmHolder<AngleParmType>::const_iterator ap = setIn->AP().GetParam( TNH );
+  if (ap != setIn->AP().end())
+    mprintf("%-2s-%-2s-%-2s  %7.2f %7.2f %s\n", *TNH[0], *TNH[1], *TNH[2], ap->second.Tk(), ap->second.Teq(), setIn->legend());
 
   return 0;
 }
