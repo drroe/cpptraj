@@ -52,8 +52,25 @@ int ModularRes::SetDataDir(std::string const& dirIn) {
     mprinterr("Error: Could not get files from '%s'\n", sourceDir_.c_str());
     return 1;
   }
+  // Store them. Assume the base file name is the fragment name.
   for (File::NameArray::const_iterator it = allFiles.begin(); it != allFiles.end(); ++it)
-    mprintf("\t%s\n", it->full());
+  {
+    // Get the fragment name
+    std::size_t found = it->Base().find( it->Ext() );
+    std::string fragname;
+    if (found != std::string::npos)
+      fragname = it->Base().substr(0, found);
+    else
+      fragname = it->Base();
+    mprintf("\t%s %s\n", fragname.c_str(), it->full());
+    std::pair<NameFileMap::iterator,bool> ret = nameFileMap_.insert( NameFilePair( fragname, it->Full() ) );
+    if (!ret.second) {
+      mprinterr("Error: Duplicate fragment name detected (%s)\n", fragname.c_str());
+      mprinterr("Error: Original file : %s\n", ret.first->second.c_str());
+      mprinterr("Error: Duplicate     : %s\n", it->full());
+      return 1;
+    } 
+  }
   return 0;
 }
 

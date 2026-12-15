@@ -26,9 +26,12 @@ class ModularRes {
     typedef std::vector<std::string> Sarray;
     typedef std::pair<std::string, Sarray> ResFragPair;
     typedef std::map<std::string, Sarray> ResFragMap;
+    typedef std::pair<std::string, std::string> NameFilePair;
+    typedef std::map<std::string, std::string> NameFileMap;
 
-    std::string sourceDir_; ///< Directory containing source fragments
-    ResFragMap resFragMap; ///< Map PDB residue names to component fragments
+    std::string sourceDir_;   ///< Directory containing source fragments
+    ResFragMap resFragMap_;   ///< Map PDB residue names to component fragments
+    NameFileMap nameFileMap_; ///< Map fragment names to fragment files
     DataSetList fragmentDSL_; ///< Fragment data set list
 };
 }
