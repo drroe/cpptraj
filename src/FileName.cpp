@@ -1,5 +1,9 @@
-#ifndef _WIN32
-#   include <wordexp.h>
+#ifdef _WIN32
+# include <windows.h>
+#else
+# include <wordexp.h>
+# include <dirent.h> // opendir
+# include <sys/stat.h> // stat
 #endif
 #include <cstdio>  // FILE, fopen
 #include <cerrno>  // fileErrMsg, errno
@@ -346,4 +350,73 @@ bool File::Exists(std::string const& fname) {
 
 int File::Remove(FileName const& fname) {
   return remove( fname.full() );
+}
+
+/** Recursively get all files in a directory. */
+int File::GetAllFiles(NameArray& allFiles, std::string const& topdir) {
+#ifdef _WIN32
+  std::string searchPath = topdir;
+  if (searchPath[searchPath.length() - 1] != '\\' && searchPath[searchPath.length() - 1] != '/')
+      searchPath += "\\";
+  std::string pattern = searchPath + "*";
+
+  WIN32_FIND_DATAA findData;
+  HANDLE hFind = FindFirstFileA(pattern.c_str(), &findData);
+  if (hFind == INVALID_HANDLE_VALUE) {
+    mprinterr("Internal Error: File::GetAllFiles(): Invalid handle value.\n");
+      return 1;
+  }
+
+  do {
+    std::string name = findData.cFileName;
+
+    // Skip current and parent directory entries
+    if (name == "." || name == "..") {
+      continue;
+    }
+
+    std::string fullPath = searchPath + name;
+
+    if (findData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+      GetAllFiles(allFiles, fullPath);
+    } else {
+      allFiles.push_back( FileName(fullPath) );
+    }
+  } while (FindNextFileA(hFind, &findData) != 0);
+
+  FindClose(hFind);
+#else /* _WIN32 */
+  DIR* dir = opendir( topdir.c_str() );
+  if (dir == 0) {
+    fileErrMsg_.assign( strerror(errno) );
+    mprinterr("Error: GetAllFiles: %s\n", fileErrMsg_.c_str());
+    return 1;
+  }
+
+  struct dirent* entry;
+  while ((entry = readdir(dir)) != 0) {
+    std::string name = entry->d_name;
+
+    // Skip current and parent directory entries
+    if (name == "." || name == "..")
+      continue;
+
+    std::string fullPath = topdir;
+    if (fullPath[fullPath.length() - 1] != '/')
+      fullPath += "/";
+    fullPath += name;
+
+    struct stat info;
+    if (lstat(fullPath.c_str(), &info) == 0) {
+      if (S_ISDIR(info.st_mode)) {
+        GetAllFiles(allFiles, fullPath);
+      } else if (S_ISREG(info.st_mode)) {
+        allFiles.push_back( FileName(fullPath) );
+      }
+    }
+  } // END loop over entries
+
+  closedir(dir);
+#endif /* _WIN32 */
+  return 0;
 }

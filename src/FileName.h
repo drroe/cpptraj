@@ -74,6 +74,8 @@ namespace File {
   bool Exists(std::string const&);
   bool Exists(FileName const&);
   int Remove(FileName const&);
+  /// Recursively get all files in a directory
+  int GetAllFiles(NameArray&, std::string const&);
   /** Given lowest replica traj filename, split into components for search. */
   class RepName {
   public:
