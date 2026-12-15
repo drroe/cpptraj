@@ -71,6 +71,7 @@ int ModularRes::SetDataDir(std::string const& dirIn) {
       return 1;
     } 
   }
+  mprintf("\tLoaded %zu fragments from directory %s\n", nameFileMap_.size(), sourceDir_.c_str());
   return 0;
 }
 
