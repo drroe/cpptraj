@@ -106,7 +106,7 @@ int ModularRes::ReadFragMap(std::string const& fnameIn) {
 }
 
 /** Load a fragment as a COORDS set. */
-DataSet_Coords* ModularRes::LoadFragment(std::string const& subdir, std::string const& fragName)
+DataSet_Coords* ModularRes::LoadFragment(std::string const& desc, std::string const& fragName)
 {
   // Check if it has already been loaded
   DataSet* ds = fragmentDSL_.FindSetOfGroup(fragName, DataSet::COORDINATES);
@@ -116,12 +116,17 @@ DataSet_Coords* ModularRes::LoadFragment(std::string const& subdir, std::string 
   }
 
   // Load from file
-  std::string fname = sourceDir_ + "/lib_" + subdir + "/" + fragName + ".mol2";
-  mprintf("\tLoading %s fragment from %s\n", subdir.c_str(), fname.c_str());
+  NameFileMap::const_iterator it = nameFileMap_.find( fragName );
+  if (it == nameFileMap_.end()) {
+    mprinterr("Error: Could not find file for fragment %s in directory %s\n", fragName.c_str(), sourceDir_.c_str());
+    return 0;
+  }
+  std::string const& fname = it->second;
+  mprintf("\tLoading %s fragment from %s\n", desc.c_str(), fname.c_str());
 
   DataIO_Coords infile;
   if (infile.ReadData(fname, fragmentDSL_, fragName)) {
-    mprinterr("Error: Failed to load %s fragment from file %s\n", subdir.c_str(), fname.c_str());
+    mprinterr("Error: Failed to load %s fragment from file %s\n", desc.c_str(), fname.c_str());
     return 0;
   }
 
