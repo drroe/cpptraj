@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 #include <map>
+#include "../DataSetList.h"
+class DataSet_Coords;
 namespace Cpptraj {
 namespace Structure {
 /// Class for building modular residues from residue fragments
@@ -15,6 +17,8 @@ class ModularRes {
     int SetDataDir(std::string const&);
     /// Read the file containing mapping from PDB residue name to fragments
     int ReadFragMap(std::string const&);
+    /// Load a fragment to a COORDS set
+    DataSet_Coords* LoadFragment(std::string const&, std::string const&);
 
     /// \return Data directory
     std::string const& SourceDir() const { return sourceDir_; }
@@ -25,6 +29,7 @@ class ModularRes {
 
     std::string sourceDir_; ///< Directory containing source fragments
     ResFragMap resFragMap; ///< Map PDB residue names to component fragments
+    DataSetList fragmentDSL_; ///< Fragment data set list
 };
 }
 }

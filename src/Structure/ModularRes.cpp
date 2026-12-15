@@ -1,6 +1,8 @@
 #include "ModularRes.h"
 #include "../BufferedLine.h"
 #include "../CpptrajStdio.h"
+#include "../DataIO_Coords.h"
+#include "../FileName.h"
 #include "../StringRoutines.h"
 #include <cstdlib> //getenv
 
@@ -44,6 +46,14 @@ int ModularRes::SetDataDir(std::string const& dirIn) {
       return 1;
     }
   }
+  // Get all files
+  File::NameArray allFiles;
+  if (File::GetAllFiles(allFiles, sourceDir_)) {
+    mprinterr("Error: Could not get files from '%s'\n", sourceDir_.c_str());
+    return 1;
+  }
+  for (File::NameArray::const_iterator it = allFiles.begin(); it != allFiles.end(); ++it)
+    mprintf("\t%s\n", it->full());
   return 0;
 }
 
@@ -76,4 +86,34 @@ int ModularRes::ReadFragMap(std::string const& fnameIn) {
   }
 
   return 0;
+}
+
+/** Load a fragment as a COORDS set. */
+DataSet_Coords* ModularRes::LoadFragment(std::string const& subdir, std::string const& fragName)
+{
+  // Check if it has already been loaded
+  DataSet* ds = fragmentDSL_.FindSetOfGroup(fragName, DataSet::COORDINATES);
+  if (ds != 0) {
+    mprintf("\tCached fragment: %s\n", ds->legend());
+    return static_cast<DataSet_Coords*>( ds );
+  }
+
+  // Load from file
+  std::string fname = sourceDir_ + "/lib_" + subdir + "/" + fragName + ".mol2";
+  mprintf("\tLoading %s fragment from %s\n", subdir.c_str(), fname.c_str());
+
+  DataIO_Coords infile;
+  if (infile.ReadData(fname, fragmentDSL_, fragName)) {
+    mprinterr("Error: Failed to load %s fragment from file %s\n", subdir.c_str(), fname.c_str());
+    return 0;
+  }
+
+  ds = infile.added_back();
+  if (ds->Group() != DataSet::COORDINATES) {
+    mprinterr("Internal Error: Exec_ModXNA::load_fragment(): Set '%s' is not coordinates\n", ds->legend());
+    return 0;
+  }
+  // DEBUG
+  fragmentDSL_.List();
+  return static_cast<DataSet_Coords*>( ds );
 }
