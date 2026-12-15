@@ -11,8 +11,13 @@ class ModularRes {
     /// CONSTRUCTOR
     ModularRes();
 
+    /// Set the data directory
+    int SetDataDir(std::string const&);
     /// Read the file containing mapping from PDB residue name to fragments
     int ReadFragMap(std::string const&);
+
+    /// \return Data directory
+    std::string const& SourceDir() const { return sourceDir_; }
   private:
     typedef std::vector<std::string> Sarray;
     typedef std::pair<std::string, Sarray> ResFragPair;

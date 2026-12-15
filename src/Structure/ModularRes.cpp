@@ -2,11 +2,50 @@
 #include "../BufferedLine.h"
 #include "../CpptrajStdio.h"
 #include "../StringRoutines.h"
+#include <cstdlib> //getenv
 
 using namespace Cpptraj::Structure;
 
 /** CONSTRUCTOR */
 ModularRes::ModularRes() {}
+
+/** Set the data directory. */
+int ModularRes::SetDataDir(std::string const& dirIn) {
+  sourceDir_ = dirIn;
+  if (sourceDir_.empty()) {
+    // Check if the MODXNA env var is set.
+    const char* env = getenv("MODXNA");
+    if (env != 0) {
+      //mprintf("Info: Using parameter file defined by $MODXNA environment variable.\n");
+      sourceDir_.assign(env);
+      mprintf("Info: Parameter file path from MODXNA variable: '%s'\n", sourceDir_.c_str());
+    } 
+    // Check if AMBERHOME is set.
+    if (sourceDir_.empty()) {
+      env = getenv("AMBERHOME");
+      if (env != 0) {
+        sourceDir_.assign(env);
+        sourceDir_ += "/dat/modXNA";
+      }
+      mprintf("Info: Parameter file path from AMBERHOME variable: '%s'\n", sourceDir_.c_str());
+    }
+    // Last, use CPPTRAJHOME
+    //if (karpluspath.empty()) {
+    //  env = getenv("CPPTRAJHOME");
+    //  if (env != 0) {
+    //    karpluspath.assign(env);
+    //    karpluspath += "/dat/Karplus.txt";
+    //  }
+    //  mprintf("Info: Parameter file path from CPPTRAJHOME variable: '%s'\n", karpluspath.c_str());
+    //}
+    // If no path, bail out
+    if (sourceDir_.empty()) {
+      mprinterr("Error: Either the MODXNA or AMBERHOME env. variables must be set.\n");
+      return 1;
+    }
+  }
+  return 0;
+}
 
 /** Read residue to fragment map */
 int ModularRes::ReadFragMap(std::string const& fnameIn) {
