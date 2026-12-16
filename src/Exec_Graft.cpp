@@ -33,7 +33,7 @@ Exec_Graft::~Exec_Graft() {
 
 /** Get COORDS set. */
 DataSet_Coords* Exec_Graft::get_crd(ArgList& argIn, DataSetList const& DSL,
-                                    const char* key, const char* desc, Frame& srcFrame, const char* frameKey)
+                                    const char* key, const char* desc, int& iFrame, const char* frameKey)
 {
   std::string kw = argIn.GetStringKey(key);
   if (kw.empty()) {
@@ -45,8 +45,9 @@ DataSet_Coords* Exec_Graft::get_crd(ArgList& argIn, DataSetList const& DSL,
     mprinterr("Error: %s %s not found.\n", desc, kw.c_str());
     return 0;
   }
-  srcFrame = srcCoords->AllocateFrame();
-  srcCoords->GetFrame(argIn.getKeyInt(frameKey, 1)-1, srcFrame);
+  //srcFrame = srcCoords->AllocateFrame();
+  //srcCoords->GetFrame(argIn.getKeyInt(frameKey, 1)-1, srcFrame);
+  iFrame = argIn.getKeyInt(frameKey, 1) - 1;
   return srcCoords;
 }
 
@@ -130,17 +131,13 @@ Exec::RetType Exec_Graft::Execute(CpptrajState& State, ArgList& argIn)
   verbose_ = argIn.getKeyInt("verbose", 0);
 
   // Source (1, fragment)
-  Frame mol1frm;
-  DataSet_Coords* mol1crd = get_crd(argIn, State.DSL(), "src", "Source COORDS", mol1frm, "srcframe");
+  int iframe1;
+  DataSet_Coords* mol1crd = get_crd(argIn, State.DSL(), "src", "Source COORDS", iframe1, "srcframe");
   if (mol1crd == 0) return CpptrajState::ERR;
-  AssociatedData* ad1 = mol1crd->GetAssociatedData(AssociatedData::CONNECT);
-  Iarray connect1 = getConnectAtoms( ad1 );
   // Target (0, base)
-  Frame mol0frm;
-  DataSet_Coords* mol0crd = get_crd(argIn, State.DSL(), "tgt", "Target COORDS", mol0frm, "tgtframe");
+  int iframe0;
+  DataSet_Coords* mol0crd = get_crd(argIn, State.DSL(), "tgt", "Target COORDS", iframe0, "tgtframe");
   if (mol0crd == 0) return CpptrajState::ERR;
-  AssociatedData* ad0 = mol0crd->GetAssociatedData(AssociatedData::CONNECT);
-  Iarray connect0 = getConnectAtoms( ad0 );
 
   // Create output coords
   std::string kw = argIn.GetStringKey("name");
@@ -216,9 +213,7 @@ Exec::RetType Exec_Graft::Execute(CpptrajState& State, ArgList& argIn)
 
   // Info
   mprintf("\tSource coords   : %s\n", mol1crd->legend());
-  print_connect("Source connect atoms", connect1, mol1crd->Top());
   mprintf("\tTarget coords   : %s\n", mol0crd->legend());
-  print_connect("Target connect atoms", connect0, mol0crd->Top());
   mprintf("\tOutput coords   : %s\n", outCoords->legend());
   mprintf("\tSource mask     :");
   mol1Mask.BriefMaskInfo();
@@ -245,6 +240,40 @@ Exec::RetType Exec_Graft::Execute(CpptrajState& State, ArgList& argIn)
       mprinterr("Error: RMS-fit requires same # of atoms selected in source and target.\n");
       return CpptrajState::ERR;
     }
+
+  }
+
+  if (Graft(outCoords, use_ic, 
+            mol0crd, iframe0, mol0Mask, bond0ArgStrings,
+            mol1crd, iframe1, mol1Mask, bond1ArgStrings,
+            tgtFitMask, srcFitMask,
+            hasTgtCharge, tgtcharge,
+            hasSrcCharge, srccharge))
+    return CpptrajState::ERR;
+  return CpptrajState::OK;
+}
+
+int Exec_Graft::Graft(DataSet_Coords* outCoords, bool use_ic, 
+                      DataSet_Coords* mol0crd, int iframe0, AtomMask const& mol0Mask, Sarray& bond0ArgStrings,
+                      DataSet_Coords* mol1crd, int iframe1, AtomMask const& mol1Mask, Sarray& bond1ArgStrings,
+                      AtomMask const& tgtFitMask, AtomMask const& srcFitMask,
+                      bool hasTgtCharge, double tgtcharge,
+                      bool hasSrcCharge, double srccharge)
+{
+  Frame mol0frm = mol0crd->AllocateFrame();
+  mol0crd->GetFrame(iframe0, mol0frm);
+  AssociatedData* ad0 = mol0crd->GetAssociatedData(AssociatedData::CONNECT);
+  Iarray connect0 = getConnectAtoms( ad0 );
+  print_connect("Target connect atoms", connect0, mol0crd->Top());
+
+  Frame mol1frm = mol1crd->AllocateFrame();
+  mol1crd->GetFrame(iframe1, mol1frm);
+  AssociatedData* ad1 = mol1crd->GetAssociatedData(AssociatedData::CONNECT);
+  Iarray connect1 = getConnectAtoms( ad1 );
+  print_connect("Source connect atoms", connect1, mol1crd->Top());
+
+  if (!use_ic) {
+    // doRmsFit
     // Source gets RMS fit to target (reference)
     Frame srcFitFrame;
     srcFitFrame.SetupFrameFromMask(srcFitMask, mol1crd->Top().Atoms());

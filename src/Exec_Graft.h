@@ -4,14 +4,21 @@
 /// Graft part of one COORDS to another COORDS 
 class Exec_Graft : public Exec {
   public:
+    typedef std::vector<std::string> Sarray;
+
     Exec_Graft();
     ~Exec_Graft();
     void Help() const;
     DispatchObject* Alloc() const { return (DispatchObject*)new Exec_Graft(); }
     RetType Execute(CpptrajState&, ArgList&);
+
+    int Graft(DataSet_Coords*, bool, 
+              DataSet_Coords*, int, AtomMask const&, Sarray&,
+              DataSet_Coords*, int, AtomMask const&, Sarray&,
+              AtomMask const&, AtomMask const&,
+              bool, double, bool, double);
   private:
     typedef std::vector<int> Iarray;
-    typedef std::vector<std::string> Sarray;
     /// \return Array of connect atoms from associated data
     static Iarray getConnectAtoms(AssociatedData*);
     /// print connect atoms to stdout
@@ -21,7 +28,7 @@ class Exec_Graft : public Exec {
     /// Modify topology and frame according to mask expression
     static Topology* modify_top(Topology const&, AtomMask const&, Frame&);
     /// Get COORDS data set
-    static DataSet_Coords* get_crd(ArgList&, DataSetList const&, const char*, const char*, Frame&, const char*);
+    static DataSet_Coords* get_crd(ArgList&, DataSetList const&, const char*, const char*, int&, const char*);
     /// Graft using internal coordinates
     int graft_ic(DataSet_Coords*, Topology const&, Frame const&, Topology const&, Frame const&, Sarray const&, Sarray const&) const;
     /// Graft assuming structures have been rms fit
