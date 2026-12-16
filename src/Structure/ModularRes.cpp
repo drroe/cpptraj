@@ -9,7 +9,10 @@
 using namespace Cpptraj::Structure;
 
 /** CONSTRUCTOR */
-ModularRes::ModularRes() {}
+ModularRes::ModularRes() :
+  is_3cap_(false),
+  is_5cap_(false)
+{}
 
 /** Set the data directory. */
 int ModularRes::SetDataDir(std::string const& dirIn) {
@@ -140,3 +143,35 @@ DataSet_Coords* ModularRes::LoadFragment(std::string const& desc, std::string co
   fragmentDSL_.List();
   return static_cast<DataSet_Coords*>( ds );
 }
+
+/** Run the modxna procedure to produce a new residue from 3 fragments */
+DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
+                                      std::string const& sugar,
+                                      std::string const& base)
+{
+  // Load up each fragment
+  DataSet_Coords* fragment_bb = LoadFragment("backbone", backbone);
+  if (fragment_bb == 0) return 0;
+  //mprintf("\tBackbone fragment: %s\n", fragment_bb->legend());
+  DataSet_Coords* fragment_sugar = LoadFragment("sugar", sugar);
+  if (fragment_sugar == 0) return 0;
+  DataSet_Coords* fragment_base = LoadFragment("base", base);
+  if (fragment_base == 0) return 0;
+
+  // Copy O3' charge from backbone to sugar
+  int bbo_idx;
+  if (is_5cap_)
+    // 5' fragment does not have an O3' atom
+    bbo_idx = fragment_bb->Top().FindAtomInResidue(0, "O5'");
+  else
+    bbo_idx = fragment_bb->Top().FindAtomInResidue(0, "O3'");
+  int so_idx = fragment_sugar->Top().FindAtomInResidue(0, "O3'");
+  double q_bbo = fragment_bb->Top()[bbo_idx].Charge();
+  mprintf("\tReplacing sugar O3' charge %f with backbone OP3 %f\n",
+          fragment_sugar->Top()[so_idx].Charge(),
+          q_bbo);
+  fragment_sugar->TopPtr()->SetAtom(so_idx).SetCharge( q_bbo );
+
+  return 0;
+}
+ 

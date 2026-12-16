@@ -45,14 +45,7 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
   if (!outfile.empty())
     mprintf("\tOutput to file %s\b", outfile.c_str());
 
-  // Load up each fragment
-  DataSet_Coords* fragment_bb = modxna_.LoadFragment("backbone", backbone);
-  if (fragment_bb == 0) return CpptrajState::ERR;
-  //mprintf("\tBackbone fragment: %s\n", fragment_bb->legend());
-  DataSet_Coords* fragment_sugar = modxna_.LoadFragment("sugar", sugar);
-  if (fragment_sugar == 0) return CpptrajState::ERR;
-  DataSet_Coords* fragment_base = modxna_.LoadFragment("base", base);
-  if (fragment_base == 0) return CpptrajState::ERR;
+  modxna_.RunModXNA(backbone, sugar, base);
 
   return CpptrajState::OK;
 }
