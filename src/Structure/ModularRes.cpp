@@ -169,6 +169,46 @@ int ModularRes::copy_charge(DataSet_Coords const* M0,
   return 0;
 }
 
+/** Adjust charge of atom by factor */
+int ModularRes::adjust_charge(DataSet_Coords* M1,
+                              const char* aname1,
+                              const char* desc1,
+                              double offset)
+{
+  int m1idx = M1->Top().FindAtomInResidue(0, aname1);
+  if (m1idx < 0) {
+    mprinterr("Error: Atom %s not found in fragment %s\n", aname1, M1->legend());
+    return 1;
+  }
+  double newq = M1->Top()[m1idx].Charge() + offset;
+  mprintf("\tAdjusting %s %s charge by %f from %f to %f\n",
+          desc1, aname1, offset, M1->Top()[m1idx].Charge(), newq);
+  M1->TopPtr()->SetAtom(m1idx).SetCharge( newq );
+  return 0;
+}
+
+/** \return true if sugar has modifications */
+bool ModularRes::check_sugar_modifications(std::string const& sname)
+{
+  if (sname == "DC2") return false;
+  if (sname == "RC3") return false;
+  return true;
+}
+
+/** \return true if base has modifications */
+bool ModularRes::check_base_modifications(std::string const& bname)
+{
+  if (bname == "DAA") return false;
+  if (bname == "DCC") return false;
+  if (bname == "DGG") return false;
+  if (bname == "DTT") return false;
+  if (bname == "RAA") return false;
+  if (bname == "RCC") return false;
+  if (bname == "RUU") return false;
+  if (bname == "RGG") return false;
+  return true;
+}
+
 /** Run the modxna procedure to produce a new residue from 3 fragments */
 DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
                                       std::string const& sugar,
@@ -193,23 +233,23 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
   copy_charge(fragment_bb, bbatom, "backbone", fragment_sugar, "O3'", "sugar");
   // Copy base C1' and H1' charges to sugar
   copy_charge(fragment_base, "C1'", "base", fragment_sugar, "C1'", "sugar");
-  copy_charge(fragment_base, "H1'", "base", fragment_sugar, "C1'", "sugar");
-/*
-    bbo_idx = fragment_bb->Top().FindAtomInResidue(0, "O5'");
-  else
-    bbo_idx = fragment_bb->Top().FindAtomInResidue(0, "O3'");
-  int so_idx = fragment_sugar->Top().FindAtomInResidue(0, "O3'");
-  if (bbo_idx < 0) {
-  if (bbo_idx > -1 && so_idx > -1) {
-    double q_bbo = fragment_bb->Top()[bbo_idx].Charge();
-    mprintf("\tReplacing sugar O3' charge %f with backbone OP3 %f\n",
-            fragment_sugar->Top()[so_idx].Charge(),
-            q_bbo);
-    fragment_sugar->TopPtr()->SetAtom(so_idx).SetCharge( q_bbo );
-  }*/
+  copy_charge(fragment_base, "H1'", "base", fragment_sugar, "H1'", "sugar");
 
-  //int bc1_idx = fragment_base->Top().FindAtomInResidue(0, "C1'");
-  //int bh1_idx = fragment_base->Top().FindAtomInResidue(0, "H1'");
+  // Is the sugar modified
+  bool sugar_has_modifications = check_sugar_modifications( fragment_sugar->Meta().Name() );
+  // Is the base modified
+  bool base_has_modifications = check_base_modifications( fragment_base->Meta().Name() );
+  bool has_modifications = (sugar_has_modifications || base_has_modifications);
+  mprintf("\tSugar modified= %i, base modified= %i, has modifications= %i\n",
+          (int)sugar_has_modifications,
+          (int)base_has_modifications,
+          (int)has_modifications);
+  // Sugar charge corrections
+  if (has_modifications) {
+    mprintf("\tApplying chi corrections to sugar.\n");
+    adjust_charge(fragment_sugar, "C1'", "sugar", -0.4);
+  }
+
   return 0;
 }
  

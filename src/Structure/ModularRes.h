@@ -33,6 +33,9 @@ class ModularRes {
 
     static int copy_charge(DataSet_Coords const*, const char*, const char*,
                            DataSet_Coords*,       const char*, const char*);
+    static int adjust_charge(DataSet_Coords*, const char*, const char*, double);
+    static bool check_sugar_modifications(std::string const&);
+    static bool check_base_modifications(std::string const&);
  
     std::string sourceDir_;   ///< Directory containing source fragments
     ResFragMap resFragMap_;   ///< Map PDB residue names to component fragments
