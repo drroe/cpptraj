@@ -190,8 +190,10 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
     bbatom = "O5'";
   else
     bbatom = "O3'";
-
   copy_charge(fragment_bb, bbatom, "backbone", fragment_sugar, "O3'", "sugar");
+  // Copy base C1' and H1' charges to sugar
+  copy_charge(fragment_base, "C1'", "base", fragment_sugar, "C1'", "sugar");
+  copy_charge(fragment_base, "H1'", "base", fragment_sugar, "C1'", "sugar");
 /*
     bbo_idx = fragment_bb->Top().FindAtomInResidue(0, "O5'");
   else
@@ -206,7 +208,6 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
     fragment_sugar->TopPtr()->SetAtom(so_idx).SetCharge( q_bbo );
   }*/
 
-  // Copy base C1' and H1' charges to sugar
   //int bc1_idx = fragment_base->Top().FindAtomInResidue(0, "C1'");
   //int bh1_idx = fragment_base->Top().FindAtomInResidue(0, "H1'");
   return 0;
