@@ -31,6 +31,9 @@ class ModularRes {
     typedef std::pair<std::string, std::string> NameFilePair;
     typedef std::map<std::string, std::string> NameFileMap;
 
+    static int copy_charge(DataSet_Coords const*, const char*, const char*,
+                           DataSet_Coords*,       const char*, const char*);
+ 
     std::string sourceDir_;   ///< Directory containing source fragments
     ResFragMap resFragMap_;   ///< Map PDB residue names to component fragments
     NameFileMap nameFileMap_; ///< Map fragment names to fragment files

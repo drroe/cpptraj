@@ -144,6 +144,31 @@ DataSet_Coords* ModularRes::LoadFragment(std::string const& desc, std::string co
   return static_cast<DataSet_Coords*>( ds );
 }
 
+/** Copy charge from atom in mol0 to atom in mol1 */
+int ModularRes::copy_charge(DataSet_Coords const* M0,
+                            const char* aname0,
+                            const char* desc0,
+                            DataSet_Coords* M1,
+                            const char* aname1,
+                            const char* desc1)
+{
+  int m0idx = M0->Top().FindAtomInResidue(0, aname0);
+  if (m0idx < 0) {
+    mprinterr("Error: Atom %s not found in fragment %s\n", aname0, M0->legend());
+    return 1;
+  }
+  int m1idx = M1->Top().FindAtomInResidue(0, aname1);
+  if (m1idx < 0) {
+    mprinterr("Error: Atom %s not found in fragment %s\n", aname1, M1->legend());
+    return 1;
+  }
+  mprintf("\tReplacing %s %s charge %f with %s %s charge %f\n",
+          desc1, aname1, M1->Top()[m1idx].Charge(),
+          desc0, aname0, M0->Top()[m0idx].Charge());
+  M1->TopPtr()->SetAtom(m1idx).SetCharge( M0->Top()[m0idx].Charge() );
+  return 0;
+}
+
 /** Run the modxna procedure to produce a new residue from 3 fragments */
 DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
                                       std::string const& sugar,
@@ -159,19 +184,31 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
   if (fragment_base == 0) return 0;
 
   // Copy O3' charge from backbone to sugar
-  int bbo_idx;
+  const char* bbatom = 0;
   if (is_5cap_)
     // 5' fragment does not have an O3' atom
+    bbatom = "O5'";
+  else
+    bbatom = "O3'";
+
+  copy_charge(fragment_bb, bbatom, "backbone", fragment_sugar, "O3'", "sugar");
+/*
     bbo_idx = fragment_bb->Top().FindAtomInResidue(0, "O5'");
   else
     bbo_idx = fragment_bb->Top().FindAtomInResidue(0, "O3'");
   int so_idx = fragment_sugar->Top().FindAtomInResidue(0, "O3'");
-  double q_bbo = fragment_bb->Top()[bbo_idx].Charge();
-  mprintf("\tReplacing sugar O3' charge %f with backbone OP3 %f\n",
-          fragment_sugar->Top()[so_idx].Charge(),
-          q_bbo);
-  fragment_sugar->TopPtr()->SetAtom(so_idx).SetCharge( q_bbo );
+  if (bbo_idx < 0) {
+  if (bbo_idx > -1 && so_idx > -1) {
+    double q_bbo = fragment_bb->Top()[bbo_idx].Charge();
+    mprintf("\tReplacing sugar O3' charge %f with backbone OP3 %f\n",
+            fragment_sugar->Top()[so_idx].Charge(),
+            q_bbo);
+    fragment_sugar->TopPtr()->SetAtom(so_idx).SetCharge( q_bbo );
+  }*/
 
+  // Copy base C1' and H1' charges to sugar
+  //int bc1_idx = fragment_base->Top().FindAtomInResidue(0, "C1'");
+  //int bh1_idx = fragment_base->Top().FindAtomInResidue(0, "H1'");
   return 0;
 }
  
