@@ -246,8 +246,22 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
           (int)has_modifications);
   // Sugar charge corrections
   if (has_modifications) {
-    mprintf("\tApplying chi corrections to sugar.\n");
-    adjust_charge(fragment_sugar, "C1'", "sugar", -0.4);
+    if (base_has_modifications) {
+      mprintf("\tApplying chi corrections to sugar.\n");
+      adjust_charge(fragment_sugar, "C1'", "sugar", -0.4000);
+      adjust_charge(fragment_sugar, "H1'", "sugar",  0.2000);
+      mprintf("\tApplying chi corrections to base.\n");
+      ModXNA_Info::Sarray HEAD01BASE = fragment_base->Top().Modxna().AtomNames(ModXNA_Info::HEAD);
+      adjust_charge(fragment_base, HEAD01BASE.front().c_str(), "base", 0.2000);
+    }
+    if (sugar_has_modifications) {
+      mprintf("\tApplying JCC to sugar.\n");
+      adjust_charge(fragment_sugar, "C3'",  "sugar", -0.1750);
+      adjust_charge(fragment_sugar, "H3'",  "sugar",  0.1750);
+      adjust_charge(fragment_sugar, "C5'",  "sugar", -0.2000);
+      adjust_charge(fragment_sugar, "H5'",  "sugar",  0.100);
+      adjust_charge(fragment_sugar, "H5''", "sugar",  0.100);
+    }
   }
 
   return 0;
