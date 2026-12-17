@@ -15,6 +15,10 @@ class ModularRes {
 
     /// Set the data directory
     int SetDataDir(std::string const&);
+    /// Set 3' terminal residue
+    void Set3cap(bool b) { is_3cap_ = b; }
+    /// Set 5' terminal residue
+    void Set5cap(bool b) { is_5cap_ = b; }
     /// Read the file containing mapping from PDB residue name to fragments
     int ReadFragMap(std::string const&);
     /// Load a fragment to a COORDS set. Memory does not need to be freed.

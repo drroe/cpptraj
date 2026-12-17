@@ -256,16 +256,15 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
   copy_charge(fragment_base, "C1'", "base", fragment_sugar, "C1'", "sugar");
   copy_charge(fragment_base, "H1'", "base", fragment_sugar, "H1'", "sugar");
 
-  // Is the sugar modified
+  // Check for fragment modifications
   bool sugar_has_modifications = check_sugar_modifications( fragment_sugar->Meta().Name() );
-  // Is the base modified
   bool base_has_modifications = check_base_modifications( fragment_base->Meta().Name() );
   bool has_modifications = (sugar_has_modifications || base_has_modifications);
   mprintf("\tSugar modified= %i, base modified= %i, has modifications= %i\n",
           (int)sugar_has_modifications,
           (int)base_has_modifications,
           (int)has_modifications);
-  // Sugar charge corrections
+  // Sugar/base charge corrections
   if (has_modifications) {
     if (base_has_modifications) {
       mprintf("\tApplying chi corrections to sugar.\n");
@@ -283,6 +282,48 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
       adjust_charge(fragment_sugar, "H5'",  "sugar",  0.100);
       adjust_charge(fragment_sugar, "H5''", "sugar",  0.100);
     }
+  }
+
+  // If 3-capping fix the atom type of O3' and the name of the H bound to O3'.
+  if (is_3cap_) {
+    // Get the name of the H bonded to sugar O3'
+    int o3_idx = fragment_sugar->Top().FindAtomInResidue(0, "O3'");
+    if (o3_idx < 0) {
+      mprinterr("Error: No O3' atom found in sugar %s\n", fragment_sugar->legend());
+      return 0;
+    } else {
+      Atom& sugar_O3 = fragment_sugar->TopPtr()->SetAtom(o3_idx);
+      int h_idx = -1;
+      for (Atom::bond_iterator bat = sugar_O3.bondbegin(); bat != sugar_O3.bondend(); ++bat)
+      {
+        if (fragment_sugar->Top()[*bat].Element() == Atom::HYDROGEN) {
+          if (h_idx != -1) {
+            mprinterr("Error: More than 1 hydrogen bonded to sugar O3'.\n");
+            return 0;
+            h_idx = -1;
+          } else {
+            h_idx = *bat;
+          }
+        }
+      } // END loop over bonded atoms
+      if (h_idx > -1) {
+        Atom& sugar_H = fragment_sugar->TopPtr()->SetAtom(h_idx);
+        mprintf("\t3CAP: O3' atom name %s, H atom name %s, H atom num %i, H atom type %s\n",
+                *(sugar_O3.Name()), *(sugar_H.Name()), h_idx+1, *(sugar_H.Type()));
+        if (sugar_H.Type() != "HO") {
+          mprintf("Warning: Expected H atom type to be 'HO'. Modifying.\n");
+          sugar_H.SetTypeName("HO");
+        }
+        ModXNA_Info::Sarray TAIL01SUGARSTRIP = fragment_sugar->Top().Modxna().AtomNames(ModXNA_Info::TAILSTRIP);
+        if (sugar_H.Name() != TAIL01SUGARSTRIP.front())
+          mprintf("Warning: Expected H atom name to be '%s'\n", TAIL01SUGARSTRIP.front().c_str());
+        // Change the H atom name in fragment
+        sugar_H.SetName("HO3'");
+        //fragment_sugar->TopPtr()->ChangeModxna().RenameAtomInMasks(TAIL01SUGARSTRIP.front(), "HO3'");
+        // Change the O atom type in fragment
+        sugar_O3.SetTypeName("OH");
+      }
+    } // END O3' found in sugar
   }
 
   return 0;

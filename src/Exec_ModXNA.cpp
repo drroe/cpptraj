@@ -13,6 +13,8 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
   std::string name = argIn.GetStringKey("name");
   std::string datadir = argIn.GetStringKey("dir");
   std::string outfile = argIn.GetStringKey("out");
+  bool is_3cap = argIn.hasKey("3cap");
+  bool is_5cap = argIn.hasKey("5cap");
 
   std::string backbone = argIn.GetStringNext();
   std::string sugar    = argIn.GetStringNext();
@@ -38,12 +40,19 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
   // Determine data directory if needed
   if (modxna_.SetDataDir(datadir)) return CpptrajState::ERR;
   std::string const& dir = modxna_.SourceDir();
+  // Set options
+  modxna_.Set3cap( is_3cap );
+  modxna_.Set5cap( is_5cap );
 
   // Info
   mprintf("    MODXNA: %s = backbone %s, sugar %s, base %s\n", name.c_str(), backbone.c_str(), sugar.c_str(), base.c_str());
   mprintf("\tModXNA directory: %s\n", dir.c_str());
   if (!outfile.empty())
     mprintf("\tOutput to file %s\b", outfile.c_str());
+  if (is_3cap)
+    mprintf("\tResidue will be 3'-terminal.\n");
+  if (is_5cap)
+    mprintf("\tResidue will be 5' terminal.\n");
 
   modxna_.RunModXNA(backbone, sugar, base);
 
