@@ -382,6 +382,12 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
 
   // Graft SugarBase onto backbone
   std::string bb_atomsToStrip;
+  bool has_bbcharge = false;
+  static const double bbcharge = -0.8832;
+  if (!is_5cap_) {
+    has_bbcharge = true;
+    addToMask(bb_atomsToStrip, fragment_bb->Top().Modxna().AtomNames(ModXNA_Info::HEADSTRIP));
+  }
   addToMask(bb_atomsToStrip, fragment_bb->Top().Modxna().AtomNames(ModXNA_Info::TAILSTRIP));
   mprintf("\tBackbone atoms to strip: %s\n", bb_atomsToStrip.c_str());
   AtomMask bbMask;
@@ -397,7 +403,7 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
             fragment_bb, 0, bbMask, TAIL01BACKBONE,
             &SugarBase,  0, AtomMask(0,SugarBase.Top().Natom()), HEAD01SUGAR,
             AtomMask(), AtomMask(),
-            false, 0, false, 0);
+            has_bbcharge, bbcharge, false, 0);
   if (err != 0) {
     mprinterr("Error: Graft of backbone and sugar+base failed.\n");
     return 0;
