@@ -242,10 +242,24 @@ static inline void addToMask(std::string& maskStr, std::vector<std::string> cons
 }
 
 /** Run the modxna procedure to produce a new residue from 3 fragments */
-DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
+DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
+                                      std::string const& backbone,
                                       std::string const& sugar,
                                       std::string const& base)
 {
+  // Residue name and output COORDS set
+  std::string resname = resnameIn;
+  if (resname.empty()) {
+    // TODO random name
+    mprinterr("Error: No residue name specified.\n");
+    return 0;
+  }
+  DataSet* ds = residueDSL_.AddSet( DataSet::REF_FRAME, MetaData(resnameIn) );
+  if (ds == 0) {
+    mprinterr("Error: Could not create modular residue named %s\n", resnameIn.c_str());
+    return 0;
+  }
+  DataSet_Coords* Nucleotide = static_cast<DataSet_Coords*>( ds );
   // Load up each fragment
   DataSet_Coords* fragment_bb0 = LoadFragment("backbone", backbone);
   if (fragment_bb0 == 0) return 0;
@@ -395,11 +409,10 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
   fragment_bb->Top().SetupIntegerMask( bbMask );
   bbMask.MaskInfo();
 
-  DataSet_Coords_REF Nucleotide; // FIXME put in DSL
-  Nucleotide.SetMeta(MetaData("Nucleotide"));
+  //Nucleotide.SetMeta(MetaData("Nucleotide"));
   Exec_Graft::Sarray TAIL01BACKBONE = Exec_Graft::Sarray(1, fragment_bb->Top().Modxna().AtomMaskString(ModXNA_Info::TAIL));
   Exec_Graft::Sarray HEAD01SUGAR = Exec_Graft::Sarray(1, fragment_sugar->Top().Modxna().AtomMaskString(ModXNA_Info::HEAD));
-  err = Grafter.Graft(&Nucleotide, true,
+  err = Grafter.Graft(Nucleotide, true,
             fragment_bb, 0, bbMask, TAIL01BACKBONE,
             &SugarBase,  0, AtomMask(0,SugarBase.Top().Natom()), HEAD01SUGAR,
             AtomMask(), AtomMask(),
@@ -409,6 +422,6 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
     return 0;
   }
 
-  return 0;
+  return Nucleotide;
 }
  

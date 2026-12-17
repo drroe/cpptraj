@@ -23,8 +23,9 @@ class ModularRes {
     int ReadFragMap(std::string const&);
     /// Load a fragment to a COORDS set. Memory does not need to be freed.
     DataSet_Coords* LoadFragment(std::string const&, std::string const&);
-    /// Run the ModXNA procedure. Memory should be freed.
-    DataSet_Coords* RunModXNA(std::string const&, std::string const&, std::string const&);
+    /// Run the ModXNA procedure. Memory does not need to be freed.
+    DataSet_Coords* RunModXNA(std::string const&,
+                              std::string const&, std::string const&, std::string const&);
 
     /// \return Data directory
     std::string const& SourceDir() const { return sourceDir_; }
@@ -46,6 +47,7 @@ class ModularRes {
     ResFragMap resFragMap_;   ///< Map PDB residue names to component fragments
     NameFileMap nameFileMap_; ///< Map fragment names to fragment files
     DataSetList fragmentDSL_; ///< Fragment data set list
+    DataSetList residueDSL_;  ///< Constructed residue data set list
     bool is_3cap_;
     bool is_5cap_;
 };

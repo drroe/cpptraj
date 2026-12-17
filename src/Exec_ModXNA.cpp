@@ -54,7 +54,8 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
   if (is_5cap)
     mprintf("\tResidue will be 5' terminal.\n");
 
-  modxna_.RunModXNA(backbone, sugar, base);
+  DataSet_Coords* crdout = modxna_.RunModXNA(name, backbone, sugar, base);
+  if (crdout == 0) return CpptrajState::ERR;
 
   return CpptrajState::OK;
 }
