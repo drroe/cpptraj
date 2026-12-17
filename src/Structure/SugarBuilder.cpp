@@ -616,10 +616,10 @@ const
     // not found this usually means missing inter-residue bond.
     // Alternatively, this could be an isolated sugar missing an -OH
     // group, so make this non-fatal.
-    mprintf("Warning: Anomeric C non-ring substituent could not be identified.\n");
-    //        "Warning: This can happen if the sugar is bonded to something that\n"
-    //        "Warning:  is missing, e.g. a -OH group. In that case the coordinates\n"
-    //        "Warning   for the missing atoms may need to be generated.\n");
+    mprintf("Warning: Anomeric C non-ring substituent could not be identified.\n"
+            "Warning: This can happen if the sugar is bonded to something that\n"
+            "Warning:  is missing, e.g. a -OH group. In that case the coordinates\n"
+            "Warning   for the missing atoms may need to be generated.\n");
     return -1;
   }
   if (debug_ > 0)
