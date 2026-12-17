@@ -2,6 +2,7 @@
 #include "../BufferedLine.h"
 #include "../CpptrajStdio.h"
 #include "../DataIO_Coords.h"
+#include "../Exec_Graft.h"
 #include "../FileName.h"
 #include "../StringRoutines.h"
 #include <cstdlib> //getenv
@@ -223,6 +224,23 @@ DataSet_Coords* ModularRes::copy_coords(DataSet_Coords_REF& crdout, DataSet_Coor
   return static_cast<DataSet_Coords*>( &crdout );
 }
 
+/// Add atom(s) to mask string
+static inline void addToMask(std::string& maskStr, std::vector<std::string> const& atoms)
+{
+  if (atoms.empty()) return;
+  if (maskStr.empty())
+    maskStr.assign("@");
+  else
+    maskStr += ",";
+
+  for (std::vector<std::string>::const_iterator it = atoms.begin(); it != atoms.end(); ++it)
+  {
+    if (it != atoms.begin())
+      maskStr += ",";
+    maskStr += *it;
+  }
+}
+
 /** Run the modxna procedure to produce a new residue from 3 fragments */
 DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
                                       std::string const& sugar,
@@ -324,6 +342,42 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
         sugar_O3.SetTypeName("OH");
       }
     } // END O3' found in sugar
+  } // END is_3cap
+
+  // Graft base onto the sugar
+  std::string sugar_atomsToStrip;
+  addToMask(sugar_atomsToStrip, fragment_sugar->Top().Modxna().AtomNames(ModXNA_Info::ANCHORSTRIP));
+  addToMask(sugar_atomsToStrip, fragment_sugar->Top().Modxna().AtomNames(ModXNA_Info::HEADSTRIP));
+  if (!is_3cap_)
+    addToMask(sugar_atomsToStrip, fragment_sugar->Top().Modxna().AtomNames(ModXNA_Info::TAILSTRIP));
+  mprintf("\tSugar atoms to strip: %s\n", sugar_atomsToStrip.c_str());
+  AtomMask sugarMask;
+  sugarMask.SetMaskString( "!(" + sugar_atomsToStrip + ")" );
+  fragment_sugar->Top().SetupIntegerMask( sugarMask );
+  sugarMask.MaskInfo();
+
+  std::string base_atomsToStrip;
+  addToMask(base_atomsToStrip, fragment_base->Top().Modxna().AtomNames(ModXNA_Info::HEADSTRIP));
+  mprintf("\tBase atoms to strip: %s\n", base_atomsToStrip.c_str());
+  AtomMask baseMask;
+  baseMask.SetMaskString( "!(" + base_atomsToStrip + ")" );
+  fragment_base->Top().SetupIntegerMask( baseMask );
+  baseMask.MaskInfo();
+
+  DataSet_Coords_REF SugarBase;
+  SugarBase.SetMeta(MetaData("SugarBase"));
+  Exec_Graft Grafter;
+  Exec_Graft::Sarray ANCHOR03SUGAR = Exec_Graft::Sarray(1, fragment_sugar->Top().Modxna().AtomMaskString(ModXNA_Info::ANCHOR));
+  Exec_Graft::Sarray HEAD01BASE = Exec_Graft::Sarray(1, fragment_base->Top().Modxna().AtomMaskString(ModXNA_Info::HEAD));
+  int err = Grafter.Graft(&SugarBase, true,
+                fragment_sugar, 0, sugarMask, ANCHOR03SUGAR,
+                fragment_base,  0, baseMask,  HEAD01BASE,
+                AtomMask(), AtomMask(),
+                true, -0.01191,
+                true, -0.10489);
+  if (err != 0) {
+    mprinterr("Error: Graft of sugar and base failed.\n");
+    return 0;
   }
 
   return 0;
