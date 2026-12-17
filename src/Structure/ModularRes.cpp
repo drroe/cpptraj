@@ -380,6 +380,29 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
     return 0;
   }
 
+  // Graft SugarBase onto backbone
+  std::string bb_atomsToStrip;
+  addToMask(bb_atomsToStrip, fragment_bb->Top().Modxna().AtomNames(ModXNA_Info::TAILSTRIP));
+  mprintf("\tBackbone atoms to strip: %s\n", bb_atomsToStrip.c_str());
+  AtomMask bbMask;
+  bbMask.SetMaskString("!(" + bb_atomsToStrip + ")");
+  fragment_bb->Top().SetupIntegerMask( bbMask );
+  bbMask.MaskInfo();
+
+  DataSet_Coords_REF Nucleotide; // FIXME put in DSL
+  Nucleotide.SetMeta(MetaData("Nucleotide"));
+  Exec_Graft::Sarray TAIL01BACKBONE = Exec_Graft::Sarray(1, fragment_bb->Top().Modxna().AtomMaskString(ModXNA_Info::TAIL));
+  Exec_Graft::Sarray HEAD01SUGAR = Exec_Graft::Sarray(1, fragment_sugar->Top().Modxna().AtomMaskString(ModXNA_Info::HEAD));
+  err = Grafter.Graft(&Nucleotide, true,
+            fragment_bb, 0, bbMask, TAIL01BACKBONE,
+            &SugarBase,  0, AtomMask(0,SugarBase.Top().Natom()), HEAD01SUGAR,
+            AtomMask(), AtomMask(),
+            false, 0, false, 0);
+  if (err != 0) {
+    mprinterr("Error: Graft of backbone and sugar+base failed.\n");
+    return 0;
+  }
+
   return 0;
 }
  
