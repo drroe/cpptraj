@@ -209,19 +209,40 @@ bool ModularRes::check_base_modifications(std::string const& bname)
   return true;
 }
 
+/** Copy coords from input COORDS set to COORDS_REF set. */
+DataSet_Coords* ModularRes::copy_coords(DataSet_Coords_REF& crdout, DataSet_Coords* crdin)
+{
+  crdout.SetMeta( crdin->Meta() );
+  if (crdout.CoordsSetup( crdin->Top(), crdin->CoordsInfo() )) {
+    mprinterr("Internal Error: ModularRes::copycoords(): Could not allocate temp. COORDS for %s.\n", crdin->legend());
+    return 0;
+  }
+  Frame tmpfrm = crdin->AllocateFrame();
+  crdin->GetFrame(0, tmpfrm);
+  crdout.AddFrame( tmpfrm );
+  return static_cast<DataSet_Coords*>( &crdout );
+}
+
 /** Run the modxna procedure to produce a new residue from 3 fragments */
 DataSet_Coords* ModularRes::RunModXNA(std::string const& backbone,
                                       std::string const& sugar,
                                       std::string const& base)
 {
   // Load up each fragment
-  DataSet_Coords* fragment_bb = LoadFragment("backbone", backbone);
-  if (fragment_bb == 0) return 0;
+  DataSet_Coords* fragment_bb0 = LoadFragment("backbone", backbone);
+  if (fragment_bb0 == 0) return 0;
   //mprintf("\tBackbone fragment: %s\n", fragment_bb->legend());
-  DataSet_Coords* fragment_sugar = LoadFragment("sugar", sugar);
-  if (fragment_sugar == 0) return 0;
-  DataSet_Coords* fragment_base = LoadFragment("base", base);
-  if (fragment_base == 0) return 0;
+  DataSet_Coords* fragment_sugar0 = LoadFragment("sugar", sugar);
+  if (fragment_sugar0 == 0) return 0;
+  DataSet_Coords* fragment_base0 = LoadFragment("base", base);
+  if (fragment_base0 == 0) return 0;
+
+  // Create copies since they may be modified.
+  DataSet_Coords_REF FBB, FSUGAR, FBASE;
+  DataSet_Coords* fragment_bb    = copy_coords(FBB,    fragment_bb0);
+  DataSet_Coords* fragment_sugar = copy_coords(FSUGAR, fragment_sugar0);
+  DataSet_Coords* fragment_base  = copy_coords(FBASE,  fragment_base0);
+  if (fragment_bb == 0 || fragment_sugar == 0 || fragment_base == 0) return 0;
 
   // Copy O3' charge from backbone to sugar
   const char* bbatom = 0;
