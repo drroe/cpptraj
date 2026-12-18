@@ -169,6 +169,20 @@ int ModularRes::ReadFragMap(std::string const& fnameIn) {
       }
     } else if (ptr[0] != '#') {
       mprintf("DEBUG: %s\n", ptr);
+      ArgList argline(ptr, " \t");
+      if (argline.Nargs() != 4) {
+        mprinterr("Error: Malformed PDB-Modxna residue-fragment map line %i, expected 4 args, got %i\n", argline.Nargs());
+        mprinterr("Error: %s\n", ptr);
+        return 1;
+      }
+      Sarray frags;
+      frags.push_back( argline[1] );
+      frags.push_back( argline[2] );
+      frags.push_back( argline[3] );
+      std::pair<ResFragMap::iterator, bool> ret = resFragMap_.insert( ResFragPair(argline[0], frags) );
+      if (!ret.second) {
+        mprintf("Warning: Ignoring duplicate entry for %s in %s\n", argline[0].c_str(), fname.c_str());
+      }
     }
     ptr = infile.Line();
   }
