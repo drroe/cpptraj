@@ -15,6 +15,7 @@
 #include "Structure/Creator.h"
 #include "Structure/Disulfide.h"
 #include "Structure/HisProt.h"
+#include "Structure/ModularRes.h"
 #include "Structure/PdbCleaner.h"
 #include "Structure/ResStatArray.h"
 #include "Structure/Solvate.h"
@@ -36,8 +37,14 @@ Exec_Build::Exec_Build() :
   doDisulfide_(true),
   doSugar_(true),
   fixAtomOrder_(true),
-  outCrdPtr_(0)
+  outCrdPtr_(0),
+  modxna_(0)
 {}
+
+/** DESTRUCTOR */
+Exec_Build::~Exec_Build() {
+  if (modxna_ != 0) delete modxna_;
+}
 
 void Exec_Build::printErrMsgWebsites() {
   mprinterr("Error: See https://ambermd.org/AmberModels.php for more information\n"
@@ -127,6 +134,10 @@ int Exec_Build::FillAtomsWithTemplates(Topology& topOut, Frame& frameOut,
     ResTermTypes.push_back( resTermType );
     // Identify a template based on the residue name.
     DataSet_Coords* resTemplate = creator.IdTemplateFromResname(currentRes.Name(), resTermType);
+    // See if we can construct a modular residue
+    if (resTemplate == 0 && modxna_ != 0) {
+      mprintf("FIXME\n");
+    }
     if (resTemplate == 0) {
       // Residue has no template.
       n_no_template_found++;

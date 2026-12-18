@@ -6,13 +6,14 @@ class DataSet_LeapOpts;
 namespace Cpptraj {
 namespace Structure {
 class Creator;
+class ModularRes;
 }
 }
 /// Used to build a structure 
 class Exec_Build : public Exec {
   public:
     Exec_Build();
-    ~Exec_Build() {}
+    ~Exec_Build();
     void Help() const;
     DispatchObject* Alloc() const { return (DispatchObject*)new Exec_Build(); }
     RetType Execute(CpptrajState&, ArgList&);
@@ -68,6 +69,7 @@ class Exec_Build : public Exec {
     bool fixAtomOrder_;           ///< If true will attempt to make sure residues in molecules are contiguous
     DataSet* outCrdPtr_;          ///< Hold built (output) COORDS
     std::string reportfile_;      ///< File for reporting problems with the final structure
+    Cpptraj::Structure::ModularRes* modxna_;
 
     Timer t_total_;
     Timer t_hisDetect_;
