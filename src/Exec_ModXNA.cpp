@@ -11,6 +11,12 @@ void Exec_ModXNA::Help() const
 Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
 {
   std::string name = argIn.GetStringKey("name");
+  // Make sure this residue doesn't already exist
+  DataSet* ds = State.DSL().CheckForSet(MetaData(name));
+  if (ds != 0) {
+    mprinterr("Error: Name '%s' already in use.\n", name.c_str());
+    return CpptrajState::ERR;
+  }
   std::string datadir = argIn.GetStringKey("dir");
   std::string outfile = argIn.GetStringKey("out");
   bool is_3cap = argIn.hasKey("3cap");
@@ -56,6 +62,7 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
 
   DataSet_Coords* crdout = modxna_.RunModXNA(name, backbone, sugar, base);
   if (crdout == 0) return CpptrajState::ERR;
+  if (modxna_.MoveResSetsToDSL(State.DSL())) return CpptrajState::ERR;
 
   return CpptrajState::OK;
 }

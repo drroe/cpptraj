@@ -26,6 +26,8 @@ class ModularRes {
     /// Run the ModXNA procedure. Memory does not need to be freed.
     DataSet_Coords* RunModXNA(std::string const&,
                               std::string const&, std::string const&, std::string const&);
+    /// Move constructed residue data sets to the master DSL
+    int MoveResSetsToDSL(DataSetList&);
 
     /// \return Data directory
     std::string const& SourceDir() const { return sourceDir_; }

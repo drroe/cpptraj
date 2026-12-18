@@ -140,8 +140,6 @@ DataSet_Coords* ModularRes::LoadFragment(std::string const& desc, std::string co
     mprinterr("Internal Error: Exec_ModXNA::load_fragment(): Set '%s' is not coordinates\n", ds->legend());
     return 0;
   }
-  // DEBUG
-  fragmentDSL_.List();
   return static_cast<DataSet_Coords*>( ds );
 }
 
@@ -260,6 +258,7 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
     return 0;
   }
   DataSet_Coords* Nucleotide = static_cast<DataSet_Coords*>( ds );
+
   // Load up each fragment
   DataSet_Coords* fragment_bb0 = LoadFragment("backbone", backbone);
   if (fragment_bb0 == 0) return 0;
@@ -268,6 +267,8 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
   if (fragment_sugar0 == 0) return 0;
   DataSet_Coords* fragment_base0 = LoadFragment("base", base);
   if (fragment_base0 == 0) return 0;
+  // DEBUG
+  fragmentDSL_.List();
 
   // Create copies since they may be modified.
   DataSet_Coords_REF FBB, FSUGAR, FBASE;
@@ -422,6 +423,39 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
     return 0;
   }
 
+  // If 3capping, modify O3'/HO3' charges
+  if (is_3cap_) {
+    // Charge on all atoms but O3' and HO3'
+    double total_q = 0.0;
+    for (Topology::atom_iterator at = Nucleotide->Top().begin(); at != Nucleotide->Top().end(); ++at)
+    {
+      if (at->Name() != "O3'" && at->Name() != "HO3'")
+        total_q += at->Charge();
+    }
+    mprintf("\tCharge on all atoms but O3' and HO3'= %f\n", total_q);
+  } // END is_3cap_
+
   return Nucleotide;
 }
- 
+
+/** Move constructed residue sets to an external DSL */
+int ModularRes::MoveResSetsToDSL(DataSetList& masterDSL)
+{
+  int nerr = 0;
+  std::vector<DataSet*> toDelete;
+  toDelete.reserve(residueDSL_.size());
+  for (DataSetList::const_iterator ds = residueDSL_.begin(); ds != residueDSL_.end(); ++ds)
+  {
+    mprintf("\tMoving set '%s' to master list.\n", (*ds)->legend());
+    if (masterDSL.AddSet( *ds )) {
+      mprinterr("Error: Set %s already exists in master data set list.\n", (*ds)->legend());
+      nerr++;
+    } else {
+      toDelete.push_back( *ds );
+    }
+  }
+  // Pop those sets to avoid double free
+  for (std::vector<DataSet*>::const_iterator ds = toDelete.begin(); ds != toDelete.end(); ++ds)
+    residueDSL_.PopSet( *ds );
+  return nerr;
+}
