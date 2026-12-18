@@ -730,13 +730,20 @@ class NonbondParmType {
     /** Reserve space if not yet allocated, allows it to be used in conjunction
       * with AddLJterm.
       */
-    NonbondType& SetLJ14(int ndx)  {
+    NonbondType& SetLJ14(int ndx) {
       if (ndx >= (int)lj14_.size())
         lj14_.resize(ndx+1);
       return lj14_[ndx];
     }
     /// Set specified LJC term
-    void SetLJC(int i, double ljc) { ccoef_[i] = ljc; }
+    /** Reserve space if not yet allocated, allows it to be used in conjunction
+      * with AddLJterm.
+      */
+    void SetLJC(int ndx, double ljc) {
+      if ( ndx >= (int)ccoef_.size())
+        ccoef_.resize(ndx+1);
+      ccoef_[ndx] = ljc;
+    }
     /// Set number of HB terms and init HB array TODO combine with SetNtypes?
     void SetNHBterms(int n)   { hbarray_.assign( n, HB_ParmType() ); }
     /// Set specified HB term
@@ -925,7 +932,7 @@ class CmapGridType {
     /// Prepare grid for given resolution
     void SetResolution(unsigned int r) {
       grid_.clear();
-      grid_.reserve( r*r );
+      grid_.reserve( (size_t) r * r );
       resolution_ = r;
     }
     /// Add value to the grid
@@ -946,7 +953,7 @@ class CmapGridType {
     void AddResOffset(int i) { resOffsets_.push_back( i ); }
     /// \return True if the CMAP is valid
     bool CmapIsValid() const {
-      if (resolution_ == 0 || resolution_*resolution_ != grid_.size())
+      if (resolution_ == 0 || ((size_t)resolution_*resolution_) != grid_.size())
         return false;
       if (atomNames_.size() != 5)
         return false;
