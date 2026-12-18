@@ -27,6 +27,8 @@ class ModularRes {
     int ReadFragMap(std::string const&);
     /// Load a fragment to a COORDS set. Memory does not need to be freed.
     DataSet_Coords* LoadFragment(std::string const&, std::string const&);
+    /// Generate template
+    DataSet_Coords* GenerateTemplate(std::string const&);
     /// Run the ModXNA procedure. Memory does not need to be freed.
     DataSet_Coords* RunModXNA(std::string const&,
                               std::string const&, std::string const&, std::string const&);

@@ -148,7 +148,7 @@ int Exec_Build::FillAtomsWithTemplates(Topology& topOut, Frame& frameOut,
     DataSet_Coords* resTemplate = creator.IdTemplateFromResname(currentRes.Name(), resTermType);
     // See if we can construct a modular residue
     if (resTemplate == 0 && modxna_ != 0) {
-      mprintf("FIXME\n");
+      resTemplate = modxna_->GenerateTemplate(currentRes.Name().Truncated());
     }
     if (resTemplate == 0) {
       // Residue has no template.

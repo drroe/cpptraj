@@ -190,6 +190,20 @@ int ModularRes::ReadFragMap(std::string const& fnameIn) {
   return 0;
 }
 
+/** Generate a template COORDS set */
+DataSet_Coords* ModularRes::GenerateTemplate(std::string const& resname) {
+  // Check the map
+  ResFragMap::const_iterator it = resFragMap_.find( resname );
+  if (it == resFragMap_.end()) {
+    mprintf("\tNo PDB residue name fragment map found for %s\n", resname.c_str());
+    return 0;
+  }
+  mprintf("\tPDB residue name fragment map found for %s : %s %s %s\n", 
+          resname.c_str(), it->second[0].c_str(), it->second[1].c_str(), it->second[2].c_str());
+  
+  return RunModXNA(resname, it->second[0], it->second[1], it->second[2]);
+}
+
 /** Load a fragment as a COORDS set. */
 DataSet_Coords* ModularRes::LoadFragment(std::string const& desc, std::string const& fragName)
 {
