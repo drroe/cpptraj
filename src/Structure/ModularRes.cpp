@@ -15,6 +15,9 @@ ModularRes::ModularRes() :
   is_5cap_(false)
 {}
 
+/** Corresponds to FragmentType */
+const char* ModularRes::fragmentStr_[] = {"backbone", "sugar", "base", "unknown"};
+
 /** Expected charge of a 5-capped nucleotide */
 const double ModularRes::CHARGE_5CAP_ = -0.320348;
 
@@ -68,14 +71,29 @@ int ModularRes::SetDataDir(std::string const& dirIn) {
   // Store them. Assume the base file name is the fragment name.
   for (File::NameArray::const_iterator it = allFiles.begin(); it != allFiles.end(); ++it)
   {
+    // Try to determine the fragment type
+    FragmentType ftype = UNKNOWN_FRAGMENT;
+    std::size_t found = it->Full().find("lib_backbone");
+    if (found != std::string::npos)
+      ftype = BACKBONE;
+    else {
+      found = it->Full().find("lib_sugar");
+      if (found != std::string::npos)
+        ftype = SUGAR;
+      else {
+        found = it->Full().find("lib_base");
+        if (found != std::string::npos)
+          ftype = BASE;
+      }
+    }
     // Get the fragment name
-    std::size_t found = it->Base().find( it->Ext() );
+                found = it->Base().find( it->Ext() );
     std::string fragname;
     if (found != std::string::npos)
       fragname = it->Base().substr(0, found);
     else
       fragname = it->Base();
-    mprintf("\t%s %s\n", fragname.c_str(), it->full());
+    mprintf("\t%s (%8s) %s\n", fragname.c_str(), fragmentStr_[ftype], it->full());
     std::pair<NameFileMap::iterator,bool> ret = nameFileMap_.insert( NameFilePair( fragname, it->Full() ) );
     if (!ret.second) {
       mprinterr("Error: Duplicate fragment name detected (%s)\n", fragname.c_str());

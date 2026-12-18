@@ -13,6 +13,8 @@ class ModularRes {
     /// CONSTRUCTOR
     ModularRes();
 
+    enum FragmentType { BACKBONE=0, SUGAR, BASE, UNKNOWN_FRAGMENT };
+
     /// Set the data directory
     int SetDataDir(std::string const&);
     /// Set 3' terminal residue
@@ -41,6 +43,7 @@ class ModularRes {
     static const double CHARGE_5CAP_;
     static const double CHARGE_3CAP_;
     static const double CHARGE_O3p_;
+    static const char* fragmentStr_[]; ///< KEEP SYNCED WITH FragmentType
 
     static int copy_charge(DataSet_Coords const*, const char*, const char*,
                            DataSet_Coords*,       const char*, const char*);
