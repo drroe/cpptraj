@@ -454,15 +454,24 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
     mprinterr("Error: Could not combine fragments into single residue.\n");
     return 0;
   }
+  // Set the residue name
+  Nucleotide->TopPtr()->SetRes(0).SetName( resnameIn );
 
   // If 3capping, modify O3'/HO3' charges
   if (is_3cap_) {
     // Charge on all atoms but O3' and HO3'
     double Q1 = 0.0;
+    int o2p_idx = -1;
+    int ho2p_idx = -1;
     for (Topology::atom_iterator at = Nucleotide->Top().begin(); at != Nucleotide->Top().end(); ++at)
     {
       if (at->Name() != "O3'" && at->Name() != "HO3'")
         Q1 += at->Charge();
+      // Record if O2'/HO2' are present
+      if (at->Name() == "O2'")
+        o2p_idx = (int)(at - Nucleotide->Top().begin());
+      else if (at->Name() == "HO2'")
+        ho2p_idx = (int)(at - Nucleotide->Top().begin());
     }
     mprintf("\tCharge on all atoms but O3' and HO3'= %f\n", Q1);
     // Charge on all atoms plus O3'
@@ -472,6 +481,19 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
     mprintf("DEBUG: Q2= %f  Q3= %f\n", Q2, Q3);
     set_charge(Nucleotide, "HO3'", "nucleotide", Q3);
     set_charge(Nucleotide, "O3'", "nucleotide", CHARGE_O3p_); 
+
+    if (o2p_idx > -1 && ho2p_idx > -1) {
+      // Equivalence the charges on O3'/HO3' and O2'/HO2'
+      // Average O2'/O3' charge
+      double QO23 = (Nucleotide->Top()[o2p_idx].Charge() + CHARGE_O3p_) / 2.0;
+      // Average HO2'/HO3' charge
+      double QH23 = (Nucleotide->Top()[ho2p_idx].Charge() + Q3) / 2.0;
+      // Set the new equivalenced charges
+      set_charge(Nucleotide, "O2'",  "nucleotide", QO23);
+      set_charge(Nucleotide, "O3'",  "nucleotide", QO23);
+      set_charge(Nucleotide, "HO2'", "nucleotide", QH23);
+      set_charge(Nucleotide, "HO3'", "nucleotide", QH23);
+    }
   } // END is_3cap_
 
   return Nucleotide;
