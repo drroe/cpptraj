@@ -27,6 +27,16 @@ const double ModularRes::CHARGE_3CAP_ = -0.679652;
 /** Charge to set 3-capped O3' to; needed to solve for charge of HO3' */
 const double ModularRes::CHARGE_O3p_ = -0.4;
 
+static inline void print_list(const char* desc, std::vector<std::string> const& names)
+{
+  if (names.empty()) return;
+  mprintf("\t%s :", desc);
+  for (std::vector<std::string>::const_iterator it = names.begin(); it != names.end(); ++it)
+    mprintf(" %s", it->c_str());
+  mprintf("\n");
+  return;
+}
+
 /** Set the data directory. */
 int ModularRes::SetDataDir(std::string const& dirIn) {
   sourceDir_ = dirIn;
@@ -100,9 +110,19 @@ int ModularRes::SetDataDir(std::string const& dirIn) {
       mprinterr("Error: Original file : %s\n", ret.first->second.c_str());
       mprinterr("Error: Duplicate     : %s\n", it->full());
       return 1;
-    } 
+    }
+    // Save the name
+    if (ftype == BACKBONE)
+      backboneNames_.push_back(fragname);
+    else if (ftype == SUGAR)
+      sugarNames_.push_back(fragname);
+    else if (ftype == BASE)
+      baseNames_.push_back(fragname);
   }
   mprintf("\tLoaded %zu fragments from directory %s\n", nameFileMap_.size(), sourceDir_.c_str());
+  print_list("Backbone", backboneNames_);
+  print_list("Sugar   ", sugarNames_);
+  print_list("Base    ", baseNames_);
   return 0;
 }
 
@@ -446,6 +466,16 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
   if (!is_5cap_) {
     has_bbcharge = true;
     addToMask(bb_atomsToStrip, fragment_bb->Top().Modxna().AtomNames(ModXNA_Info::HEADSTRIP));
+  } else {
+    if (is_3cap_) { // FIXME
+      // Special case: is_5cap and is_3cap active. To avoid having two O3' atoms,
+      //               rename the one that belongs to the backbone fragment.
+      int o3p_idx = fragment_bb->Top().FindAtomInResidue(0, "O3'");
+      if (o3p_idx > -1) {
+        mprintf("Info: 3CAP and 5CAP active. Renaming backbone O3' to avoid clash with sugar O3'.\n");
+        fragment_bb->TopPtr()->SetAtom(o3p_idx).SetName("O3''");
+      }
+    }
   }
   addToMask(bb_atomsToStrip, fragment_bb->Top().Modxna().AtomNames(ModXNA_Info::TAILSTRIP));
   mprintf("\tBackbone atoms to strip: %s\n", bb_atomsToStrip.c_str());

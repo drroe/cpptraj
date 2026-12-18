@@ -58,6 +58,9 @@ class ModularRes {
     NameFileMap nameFileMap_; ///< Map fragment names to fragment files
     DataSetList fragmentDSL_; ///< Fragment data set list
     DataSetList residueDSL_;  ///< Constructed residue data set list
+    Sarray backboneNames_;
+    Sarray sugarNames_;
+    Sarray baseNames_;
     bool is_3cap_;
     bool is_5cap_;
 };
