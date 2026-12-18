@@ -133,13 +133,26 @@ int ModularRes::SetDataDir(std::string const& dirIn, bool fail_silently) {
 
 /** Read residue to fragment map */
 int ModularRes::ReadFragMap(std::string const& fnameIn) {
+  std::string fname;
   if (fnameIn.empty()) {
-    mprinterr("Internal Error: ModularRes::ReadFragMap(): Filename is null.\n");
+    //mprinterr("Internal Error: ModularRes::ReadFragMap(): Filename is null.\n");
+    //return 1;
+    const char* env = getenv("CPPTRAJHOME");
+    if (env != 0) {
+      fname.assign(env);
+      fname += "/dat/PdbModxna.dat";
+    }
+
+  } else
+    fname = fnameIn;
+  if (fname.empty()) {
+    mprinterr("Error: No PDB-Modxna file available. Ensure CPPTRAJHOME is set.\n");
     return 1;
   }
+  mprintf("Info: PDB-Modxna file path from CPPTRAJHOME variable: '%s'\n", fname.c_str());
   BufferedLine infile;
-  if (infile.OpenFileRead(fnameIn)) {
-    mprinterr("Error: Could not open residue-fragment map file %s\n", fnameIn.c_str());
+  if (infile.OpenFileRead(fname)) {
+    mprinterr("Error: Could not open PDB-Modxna residue-fragment map file %s\n", fname.c_str());
     return 1;
   }
 
@@ -150,13 +163,14 @@ int ModularRes::ReadFragMap(std::string const& fnameIn) {
       Sarray tokens = SplitString( std::string(ptr), " \t" );
       std::string cmd = ToLower( tokens[0] );
       if (cmd == "%version") {
-        mprintf("\tMODULAR DATA FILE %s VERSION %s\n", fnameIn.c_str(), tokens[1].c_str());
+        mprintf("\tMODULAR DATA FILE %s VERSION %s\n", fname.c_str(), tokens[1].c_str());
       } else {
-        mprintf("Warning: Unrecognized command in file '%s' : %s\n", fnameIn.c_str(), tokens[0].c_str());
+        mprintf("Warning: Unrecognized command in file '%s' : %s\n", fname.c_str(), tokens[0].c_str());
       }
     } else if (ptr[0] != '#') {
       mprintf("DEBUG: %s\n", ptr);
     }
+    ptr = infile.Line();
   }
 
   return 0;

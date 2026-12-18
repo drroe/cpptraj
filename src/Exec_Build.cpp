@@ -77,8 +77,10 @@ int Exec_Build::FillAtomsWithTemplates(Topology& topOut, Frame& frameOut,
     if (modxna_->SetDataDir("", true)) {
       delete modxna_;
       modxna_ = 0;
-    } else
+    } else {
       mprintf("\tMODXNA active.\n");
+      if (modxna_->ReadFragMap("")) return 1;
+    }
   }
     
   // Array of head/tail connect atoms for each residue
