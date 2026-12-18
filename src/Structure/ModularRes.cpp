@@ -1,4 +1,5 @@
 #include "ModularRes.h"
+#include "../AssociatedData_Connect.h"
 #include "../BufferedLine.h"
 #include "../CpptrajStdio.h"
 #include "../DataIO_Coords.h"
@@ -551,6 +552,18 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
   }
   // Set the residue name
   Nucleotide->TopPtr()->SetRes(0).SetName( resnameIn );
+
+  // Set connectivity
+  int head = -1;
+  int tail = -1;
+  if (!is_5cap_)
+    head = Nucleotide->Top().FindAtomInResidue(0, "P");
+  if (!is_3cap_)
+    tail = Nucleotide->Top().FindAtomInResidue(0, "O3'");
+  if (head > -1) mprintf("\tHead atom# %i\n", head+1);
+  if (tail > -1) mprintf("\tTail atom# %i\n", tail+1);
+  AssociatedData_Connect connect(head, tail);
+  Nucleotide->AssociateData(&connect);
 
   // If 3capping, modify O3'/HO3' charges
   if (is_3cap_) {
