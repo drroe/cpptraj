@@ -71,6 +71,16 @@ int Exec_Build::FillAtomsWithTemplates(Topology& topOut, Frame& frameOut,
                                        Cpptraj::Structure::Creator const& creator,
                                        std::vector<BondType> const& topInBonds)
 {
+  if (modxna_ == 0) {
+    // Init
+    modxna_ = new Cpptraj::Structure::ModularRes();
+    if (modxna_->SetDataDir("", true)) {
+      delete modxna_;
+      modxna_ = 0;
+    } else
+      mprintf("\tMODXNA active.\n");
+  }
+    
   // Array of head/tail connect atoms for each residue
   Iarray resHeadAtoms;
   Iarray resTailAtoms;

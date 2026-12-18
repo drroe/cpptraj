@@ -37,8 +37,12 @@ static inline void print_list(const char* desc, std::vector<std::string> const& 
   return;
 }
 
-/** Set the data directory. */
+/** Set the data directory. Do not fail silently */
 int ModularRes::SetDataDir(std::string const& dirIn) {
+  return SetDataDir(dirIn, false);
+}
+
+int ModularRes::SetDataDir(std::string const& dirIn, bool fail_silently) {
   sourceDir_ = dirIn;
   if (sourceDir_.empty()) {
     // Check if the MODXNA env var is set.
@@ -68,7 +72,8 @@ int ModularRes::SetDataDir(std::string const& dirIn) {
     //}
     // If no path, bail out
     if (sourceDir_.empty()) {
-      mprinterr("Error: Either the MODXNA or AMBERHOME env. variables must be set.\n");
+      if (!fail_silently)
+        mprinterr("Error: Either the MODXNA or AMBERHOME env. variables must be set.\n");
       return 1;
     }
   }

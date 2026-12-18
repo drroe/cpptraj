@@ -15,8 +15,10 @@ class ModularRes {
 
     enum FragmentType { BACKBONE=0, SUGAR, BASE, UNKNOWN_FRAGMENT };
 
-    /// Set the data directory
+    /// Set the data directory. Directory must exist.
     int SetDataDir(std::string const&);
+    /// Set the data directory. Potentially fail silently. 
+    int SetDataDir(std::string const&, bool);
     /// Set 3' terminal residue
     void Set3cap(bool b) { is_3cap_ = b; }
     /// Set 5' terminal residue
