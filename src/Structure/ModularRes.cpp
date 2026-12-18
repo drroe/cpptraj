@@ -15,6 +15,15 @@ ModularRes::ModularRes() :
   is_5cap_(false)
 {}
 
+/** Expected charge of a 5-capped nucleotide */
+const double ModularRes::CHARGE_5CAP_ = -0.320348;
+
+/** Expected charge of a 3-capped nucleotide */
+const double ModularRes::CHARGE_3CAP_ = -0.679652;
+
+/** Charge to set 3-capped O3' to; needed to solve for charge of HO3' */
+const double ModularRes::CHARGE_O3p_ = -0.4;
+
 /** Set the data directory. */
 int ModularRes::SetDataDir(std::string const& dirIn) {
   sourceDir_ = dirIn;
@@ -153,12 +162,12 @@ int ModularRes::copy_charge(DataSet_Coords const* M0,
 {
   int m0idx = M0->Top().FindAtomInResidue(0, aname0);
   if (m0idx < 0) {
-    mprinterr("Error: Atom %s not found in fragment %s\n", aname0, M0->legend());
+    mprinterr("Error: Atom %s not found in %s %s\n", aname0, desc0, M0->legend());
     return 1;
   }
   int m1idx = M1->Top().FindAtomInResidue(0, aname1);
   if (m1idx < 0) {
-    mprinterr("Error: Atom %s not found in fragment %s\n", aname1, M1->legend());
+    mprinterr("Error: Atom %s not found in %s %s\n", aname1, desc1, M1->legend());
     return 1;
   }
   mprintf("\tReplacing %s %s charge %f with %s %s charge %f\n",
@@ -176,13 +185,30 @@ int ModularRes::adjust_charge(DataSet_Coords* M1,
 {
   int m1idx = M1->Top().FindAtomInResidue(0, aname1);
   if (m1idx < 0) {
-    mprinterr("Error: Atom %s not found in fragment %s\n", aname1, M1->legend());
+    mprinterr("Error: Atom %s not found in %s %s\n", aname1, desc1, M1->legend());
     return 1;
   }
   double newq = M1->Top()[m1idx].Charge() + offset;
   mprintf("\tAdjusting %s %s charge by %f from %f to %f\n",
           desc1, aname1, offset, M1->Top()[m1idx].Charge(), newq);
   M1->TopPtr()->SetAtom(m1idx).SetCharge( newq );
+  return 0;
+}
+
+/** Set charge of atom to given value. */
+int ModularRes::set_charge(DataSet_Coords* M1,
+                           const char* aname1,
+                           const char* desc1,
+                           double dval)
+{
+  int m1idx = M1->Top().FindAtomInResidue(0, aname1);
+  if (m1idx < 0) {
+    mprinterr("Error: Atom %s not found in %s %s\n", aname1, desc1, M1->legend());
+    return 1;
+  }
+  mprintf("\tAdjusting %s %s charge from %f to %f\n",
+          desc1, aname1, M1->Top()[m1idx].Charge(), dval);
+  M1->TopPtr()->SetAtom(m1idx).SetCharge( dval );
   return 0;
 }
 
@@ -423,16 +449,29 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
     return 0;
   }
 
+  // Combine residues
+  if (Nucleotide->TopPtr()->MergeResidues(0, 2)) {
+    mprinterr("Error: Could not combine fragments into single residue.\n");
+    return 0;
+  }
+
   // If 3capping, modify O3'/HO3' charges
   if (is_3cap_) {
     // Charge on all atoms but O3' and HO3'
-    double total_q = 0.0;
+    double Q1 = 0.0;
     for (Topology::atom_iterator at = Nucleotide->Top().begin(); at != Nucleotide->Top().end(); ++at)
     {
       if (at->Name() != "O3'" && at->Name() != "HO3'")
-        total_q += at->Charge();
+        Q1 += at->Charge();
     }
-    mprintf("\tCharge on all atoms but O3' and HO3'= %f\n", total_q);
+    mprintf("\tCharge on all atoms but O3' and HO3'= %f\n", Q1);
+    // Charge on all atoms plus O3'
+    double Q2 = Q1 + CHARGE_O3p_;
+    // What does charge on HO3' need to be to get target total 3cap charge
+    double Q3 = CHARGE_3CAP_ - Q2;
+    mprintf("DEBUG: Q2= %f  Q3= %f\n", Q2, Q3);
+    set_charge(Nucleotide, "HO3'", "nucleotide", Q3);
+    set_charge(Nucleotide, "O3'", "nucleotide", CHARGE_O3p_); 
   } // END is_3cap_
 
   return Nucleotide;

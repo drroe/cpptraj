@@ -38,9 +38,14 @@ class ModularRes {
     typedef std::pair<std::string, std::string> NameFilePair;
     typedef std::map<std::string, std::string> NameFileMap;
 
+    static const double CHARGE_5CAP_;
+    static const double CHARGE_3CAP_;
+    static const double CHARGE_O3p_;
+
     static int copy_charge(DataSet_Coords const*, const char*, const char*,
                            DataSet_Coords*,       const char*, const char*);
     static int adjust_charge(DataSet_Coords*, const char*, const char*, double);
+    static int set_charge(DataSet_Coords*, const char*, const char*, double);
     static bool check_sugar_modifications(std::string const&);
     static bool check_base_modifications(std::string const&);
     static DataSet_Coords* copy_coords(DataSet_Coords_REF&, DataSet_Coords*);
