@@ -2,7 +2,9 @@
 #include "../AssociatedData_Connect.h"
 #include "../BufferedLine.h"
 #include "../CpptrajStdio.h"
+#include "../DataIO_AmberFrcmod.h"
 #include "../DataIO_Coords.h"
+#include "../DataSet_Parameters.h"
 #include "../Exec_Graft.h"
 #include "../FileName.h"
 #include "../StringRoutines.h"
@@ -12,6 +14,7 @@ using namespace Cpptraj::Structure;
 
 /** CONSTRUCTOR */
 ModularRes::ModularRes() :
+  modxnaParm_(0),
   is_3cap_(false),
   is_5cap_(false)
 {}
@@ -51,7 +54,8 @@ int ModularRes::SetDataDir(std::string const& dirIn, bool fail_silently) {
     if (env != 0) {
       //mprintf("Info: Using parameter file defined by $MODXNA environment variable.\n");
       sourceDir_.assign(env);
-      mprintf("Info: Parameter file path from MODXNA variable: '%s'\n", sourceDir_.c_str());
+      sourceDir_ += "/dat";
+      mprintf("Info: MODXNA dat dir path from MODXNA variable: '%s'\n", sourceDir_.c_str());
     } 
     // Check if AMBERHOME is set.
     if (sourceDir_.empty()) {
@@ -60,7 +64,7 @@ int ModularRes::SetDataDir(std::string const& dirIn, bool fail_silently) {
         sourceDir_.assign(env);
         sourceDir_ += "/dat/modXNA";
       }
-      mprintf("Info: Parameter file path from AMBERHOME variable: '%s'\n", sourceDir_.c_str());
+      mprintf("Info: MODXNA dat dir path from AMBERHOME variable: '%s'\n", sourceDir_.c_str());
     }
     // Last, use CPPTRAJHOME
     //if (karpluspath.empty()) {
@@ -84,46 +88,67 @@ int ModularRes::SetDataDir(std::string const& dirIn, bool fail_silently) {
     mprinterr("Error: Could not get files from '%s'\n", sourceDir_.c_str());
     return 1;
   }
+  modxnaParm_ = 0;
   // Store them. Assume the base file name is the fragment name.
   for (File::NameArray::const_iterator it = allFiles.begin(); it != allFiles.end(); ++it)
   {
     // Try to determine the fragment type
     FragmentType ftype = UNKNOWN_FRAGMENT;
-    std::size_t found = it->Full().find("lib_backbone");
-    if (found != std::string::npos)
-      ftype = BACKBONE;
-    else {
-      found = it->Full().find("lib_sugar");
-      if (found != std::string::npos)
-        ftype = SUGAR;
-      else {
-        found = it->Full().find("lib_base");
-        if (found != std::string::npos)
-          ftype = BASE;
+    // Special case - the frcmod file
+    if (it->Base() == "frcmod.modxna") {
+      DataIO_AmberFrcmod frcmodIn;
+      if (frcmodIn.ReadData( it->Full(), residueDSL_, "MODXNA")) {
+        mprinterr("Error: Could not read MODXNA frcmod file: %s\n", it->full());
+        return 1;
       }
+      DataSet* pdata = frcmodIn.added_back();
+      if (pdata == 0) {
+        mprinterr("Error: No data loaded from file %s\n", it->full());
+        return 1;
+      }
+      if (pdata->Type() != DataSet::PARAMETERS) {
+        mprinterr("Error: Data loaded from file %s was not parameters.\n", it->full());
+        return 1;
+      }
+      modxnaParm_ = static_cast<DataSet_Parameters*>( pdata );
+      mprintf("\tLoaded ModXNA parameter set.\n");
+    } else {
+      std::size_t found = it->Full().find("lib_backbone");
+      if (found != std::string::npos)
+        ftype = BACKBONE;
+      else {
+        found = it->Full().find("lib_sugar");
+        if (found != std::string::npos)
+          ftype = SUGAR;
+        else {
+          found = it->Full().find("lib_base");
+          if (found != std::string::npos)
+            ftype = BASE;
+        }
+      }
+      // Get the fragment name
+                  found = it->Base().find( it->Ext() );
+      std::string fragname;
+      if (found != std::string::npos)
+        fragname = it->Base().substr(0, found);
+      else
+        fragname = it->Base();
+      mprintf("\t%s (%8s) %s\n", fragname.c_str(), fragmentStr_[ftype], it->full());
+      std::pair<NameFileMap::iterator,bool> ret = nameFileMap_.insert( NameFilePair( fragname, it->Full() ) );
+      if (!ret.second) {
+        mprinterr("Error: Duplicate fragment name detected (%s)\n", fragname.c_str());
+        mprinterr("Error: Original file : %s\n", ret.first->second.c_str());
+        mprinterr("Error: Duplicate     : %s\n", it->full());
+        return 1;
+      }
+      // Save the name
+      if (ftype == BACKBONE)
+        backboneNames_.push_back(fragname);
+      else if (ftype == SUGAR)
+        sugarNames_.push_back(fragname);
+      else if (ftype == BASE)
+        baseNames_.push_back(fragname);
     }
-    // Get the fragment name
-                found = it->Base().find( it->Ext() );
-    std::string fragname;
-    if (found != std::string::npos)
-      fragname = it->Base().substr(0, found);
-    else
-      fragname = it->Base();
-    mprintf("\t%s (%8s) %s\n", fragname.c_str(), fragmentStr_[ftype], it->full());
-    std::pair<NameFileMap::iterator,bool> ret = nameFileMap_.insert( NameFilePair( fragname, it->Full() ) );
-    if (!ret.second) {
-      mprinterr("Error: Duplicate fragment name detected (%s)\n", fragname.c_str());
-      mprinterr("Error: Original file : %s\n", ret.first->second.c_str());
-      mprinterr("Error: Duplicate     : %s\n", it->full());
-      return 1;
-    }
-    // Save the name
-    if (ftype == BACKBONE)
-      backboneNames_.push_back(fragname);
-    else if (ftype == SUGAR)
-      sugarNames_.push_back(fragname);
-    else if (ftype == BASE)
-      baseNames_.push_back(fragname);
   }
   mprintf("\tLoaded %zu fragments from directory %s\n", nameFileMap_.size(), sourceDir_.c_str());
   print_list("Backbone", backboneNames_);

@@ -5,6 +5,7 @@
 #include <map>
 #include "../DataSetList.h"
 class DataSet_Coords;
+class DataSet_Parameters;
 namespace Cpptraj {
 namespace Structure {
 /// Class for building modular residues from residue fragments
@@ -34,6 +35,8 @@ class ModularRes {
                               std::string const&, std::string const&, std::string const&);
     /// Move constructed residue data sets to the master DSL
     int MoveResSetsToDSL(DataSetList&);
+    /// \return pointer to Modxna parameter set
+    DataSet_Parameters* ModxnaParm() const { return modxnaParm_; }
 
     /// \return Data directory
     std::string const& SourceDir() const { return sourceDir_; }
@@ -65,6 +68,7 @@ class ModularRes {
     Sarray backboneNames_;
     Sarray sugarNames_;
     Sarray baseNames_;
+    DataSet_Parameters* modxnaParm_;
     bool is_3cap_;
     bool is_5cap_;
 };

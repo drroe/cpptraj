@@ -71,18 +71,6 @@ int Exec_Build::FillAtomsWithTemplates(Topology& topOut, Frame& frameOut,
                                        Cpptraj::Structure::Creator const& creator,
                                        std::vector<BondType> const& topInBonds)
 {
-  if (modxna_ == 0) {
-    // Init
-    modxna_ = new Cpptraj::Structure::ModularRes();
-    if (modxna_->SetDataDir("", true)) {
-      delete modxna_;
-      modxna_ = 0;
-    } else {
-      mprintf("\tMODXNA active.\n");
-      if (modxna_->ReadFragMap("")) return 1;
-    }
-  }
-    
   // Array of head/tail connect atoms for each residue
   Iarray resHeadAtoms;
   Iarray resTailAtoms;
@@ -1078,6 +1066,7 @@ Exec::RetType Exec_Build::BuildStructure(DataSet* inCrdPtr, DataSetList& DSL, in
   if (!creator.HasTemplates()) {
     mprintf("Warning: No residue templates loaded.\n");
   }
+  if (loadModxna(creator)) return CpptrajState::ERR;
   t_get_templates_.Stop();
 
   Frame frameOut;
@@ -1312,6 +1301,7 @@ Exec::RetType Exec_Build::BuildAndParmStructure(DataSet* inCrdPtr, std::string c
   if (creator.InitCreator(argIn, DSL, debug_)) {
     return CpptrajState::ERR;
   }
+  if (loadModxna(creator)) return CpptrajState::ERR;
   if (!creator.HasTemplates()) {
     mprintf("Warning: No residue templates loaded.\n");
   }
@@ -1595,6 +1585,31 @@ Exec::RetType Exec_Build::BuildAndParmStructure(DataSet* inCrdPtr, std::string c
   t_output_.WriteTiming       (2, "File output         :", t_total_.Total());
 
   return ret;
+}
+
+/** Load MODXNA data. */
+int Exec_Build::loadModxna(Cpptraj::Structure::Creator& creator)
+{
+  // MODXNA
+  if (modxna_ == 0) {
+    // Init
+    modxna_ = new Cpptraj::Structure::ModularRes();
+    // Allow it to silently fail
+    if (modxna_->SetDataDir("", true)) {
+      delete modxna_;
+      modxna_ = 0;
+    } else {
+      mprintf("\tMODXNA active.\n");
+      if (modxna_->ReadFragMap("")) return 1;
+      if (modxna_->ModxnaParm() != 0) {
+        if (creator.AddParmSet( modxna_->ModxnaParm() )) {
+          mprinterr("Error: Could not add MODXNA parameter set.\n");
+          return 1;
+        }
+      }
+    }
+  }
+  return 0;
 }
 
 /** Prepare the structure, fill missing atoms from templates */ // NOTE: topIn/frameIn cant be const, SugarBuilder reorders during fxn group detect 

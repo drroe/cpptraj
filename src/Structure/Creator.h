@@ -39,6 +39,8 @@ class Creator {
     /// Write timing info to stdout
     void TimingInfo(double, int) const;
 
+    /// Add to main parameter set
+    int AddParmSet(DataSet_Parameters*);
     /// \return True if a parameter set is defined
     bool HasMainParmSet() const { return (mainParmSet_ != 0); }
     /// \return Main parm set

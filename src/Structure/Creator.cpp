@@ -371,6 +371,27 @@ int Creator::getParameterSets(ArgList& argIn, DataSetList const& DSL) {
   return 0;
 }
 
+/** Add given set to main parameter set */
+int Creator::AddParmSet(DataSet_Parameters* parmIn) {
+  // Nothing set yet. Just set the address.
+  if (mainParmSet_ == 0) {
+    mprintf("\tUsing parameter set %s\n", parmIn->legend());
+    mainParmSet_ = parmIn;
+    free_parmset_mem_ = false;
+    return 0;
+  }
+  // Something is here. Will need to combine.
+  DataSet_Parameters* existingSet = mainParmSet_;
+  if (!free_parmset_mem_) {
+    free_parmset_mem_ = true;
+    mainParmSet_ = new DataSet_Parameters( *existingSet );
+  }
+  mprintf("\tAdding parameter set %s\n", parmIn->legend());
+  Cpptraj::Parm::ParameterSet::UpdateCount UC;
+  mainParmSet_->UpdateParamSet( *parmIn, UC, debug_, debug_+1 );
+  return 0;
+}
+
 /** Get alias if present */
 bool Creator::GetAlias(NameType& newName, NameType const& oldName)
 const

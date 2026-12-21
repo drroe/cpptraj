@@ -57,6 +57,8 @@ class Exec_Build : public Exec {
     RetType BuildAndParmStructure(DataSet*, std::string const&, DataSetList&, int, ArgList&, Cpptraj::Parm::GB_RadiiType, DataSet_LeapOpts*);
     /// Do input structure clean/prep and fill in missing atoms from templates
     int StructurePrepAndFillTemplates(ArgList&, Topology&, Frame&, Topology&, Frame&, std::string const&, Cpptraj::Structure::Creator const&); // NOTE not const bc of timers
+    /// Load modxna info
+    int loadModxna(Cpptraj::Structure::Creator&);
 
     int debug_;
     int check_box_natom_;         ///< Systems larger than this will have box added so PL check can be used
