@@ -198,6 +198,7 @@ COMMON_SOURCES= \
         DataIO_CharmmOutput.cpp \
         DataIO_CharmmRepLog.cpp \
         DataIO_CharmmRtfPrm.cpp \
+        DataIO_CIFdata.cpp \
         DataIO_Cmatrix_Binary.cpp \
         DataIO_Cmatrix_NC.cpp \
         DataIO_Coords.cpp \

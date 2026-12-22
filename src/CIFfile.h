@@ -25,6 +25,8 @@ class CIFfile {
         int ColumnIndex(std::string const&) const;
         /// \return Serial data for given ID
         std::string Data(std::string const&) const;
+        /// \return Number of data entries in the block
+        unsigned int Ndata() const { return columnData_.size(); }
         // Iterators
         typedef std::vector<Sarray>::const_iterator data_it;
         data_it begin() const { return columnData_.begin(); }
@@ -76,6 +78,13 @@ class CIFfile {
 
     /// For debugging, list all data currently in the CIF file.
     void ListAllData() const;
+
+    /// Iterator
+    typedef std::vector<CIFdata>::const_iterator const_iterator;
+    /// Iterator to beginning data
+    const_iterator begin() const { return data_.begin(); }
+    /// Iterator to end data
+    const_iterator end() const { return data_.end(); }
 
   private:
     //int AddDataBlock(DataBlock const&);

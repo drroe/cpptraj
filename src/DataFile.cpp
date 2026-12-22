@@ -39,6 +39,7 @@
 #include "DataIO_LeapRC.h"
 #include "DataIO_Coords.h"
 #include "DataIO_GBNSR6.h"
+#include "DataIO_CIFdata.h"
 
 // CONSTRUCTOR
 DataFile::DataFile() :
@@ -99,6 +100,7 @@ const FileTypes::AllocToken DataFile::DF_AllocArray[] = {
   { "Amber LEaP RC File", 0,                             0,            DataIO_LeapRC::Alloc},
   { "GBNSR6 output File", 0,                             0,            DataIO_GBNSR6::Alloc},
   { "Coordinates",        0,                             0,            DataIO_Coords::Alloc},
+  { "CIF data",           0,                             0,            DataIO_CIFdata::Alloc},
   { "Unknown Data file",  0,                       0,                        0                    }
 };
 
@@ -133,6 +135,7 @@ const FileTypes::KeyToken DataFile::DF_KeyArray[] = {
   { AMBERLEAPRC,  "leaprc",       ".leaprc" },
   { GBNSR6,       "gbnsr6",       ".gbnsr6" },
   { COORDSDATA,   "coords",       ".coords" },
+  { CIFDATA,      "cif",          ".cif" },
   { UNKNOWN_DATA, 0,        0        }
 };
 
