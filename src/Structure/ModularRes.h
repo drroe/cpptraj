@@ -24,6 +24,7 @@ class ModularRes {
     void Set3cap(bool b) { is_3cap_ = b; }
     /// Set 5' terminal residue
     void Set5cap(bool b) { is_5cap_ = b; }
+    void SetMonophosphate(bool b) { is_monophosphate_ = b; }
     /// Read the file containing mapping from PDB residue name to fragments
     int ReadFragMap(std::string const&);
     /// Load a fragment to a COORDS set. Memory does not need to be freed.
@@ -71,6 +72,7 @@ class ModularRes {
     DataSet_Parameters* modxnaParm_;
     bool is_3cap_;
     bool is_5cap_;
+    bool is_monophosphate_;
 };
 }
 }

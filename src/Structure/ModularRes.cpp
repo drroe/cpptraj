@@ -16,7 +16,8 @@ using namespace Cpptraj::Structure;
 ModularRes::ModularRes() :
   modxnaParm_(0),
   is_3cap_(false),
-  is_5cap_(false)
+  is_5cap_(false),
+  is_monophosphate_(false)
 {}
 
 /** Corresponds to FragmentType */
@@ -633,6 +634,49 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
       set_charge(Nucleotide, "HO3'", "nucleotide", QH23);
     }
   } // END is_3cap_
+
+  if (is_monophosphate_) {
+    Topology const& Ntop = Nucleotide->Top();
+    // Remove methyl. Add hydrogens.
+    int p_idx = Ntop.FindAtomInResidue(0, "P");
+    int op2_idx = Ntop.FindAtomInResidue(0, "OP2");
+    int op3_idx = Ntop.FindAtomInResidue(0, "OP3");
+    if (op3_idx < 0) {
+      mprinterr("Error: OP3 index not found in nucleotide.\n");
+      return 0;
+    }
+    int c3_idx = -1;
+    for (Atom::bond_iterator bat = Ntop[op3_idx].bondbegin(); bat != Ntop[op3_idx].bondend(); ++bat) {
+      if (Ntop[*bat].Element() == Atom::CARBON) {
+        c3_idx = *bat;
+        break;
+      }
+    }
+    if (c3_idx > -1) {
+      std::string atomsToRemove("@" + Ntop[c3_idx].Name().Truncated());
+      for (Atom::bond_iterator bat = Ntop[c3_idx].bondbegin(); bat != Ntop[c3_idx].bondend(); ++bat) {
+        if (*bat != op3_idx)
+          atomsToRemove += ("," + Ntop[*bat].Name().Truncated());
+      }
+      mprintf("DEBUG: mono: atoms to remove: %s\n", atomsToRemove.c_str());
+      AtomMask mask;
+      mask.SetMaskString(atomsToRemove);
+      mask.InvertMaskExpression();
+      Ntop.SetupIntegerMask( mask );
+      if (!mask.None()) {
+        Frame oldFrame = Nucleotide->AllocateFrame();
+        Nucleotide->GetFrame(0, oldFrame);
+        Topology* newParm = Ntop.modifyStateByMask( mask );
+        newParm->Summary();
+        Frame newFrame;
+        newFrame.SetupFrameV(newParm->Atoms(), Nucleotide->CoordsInfo());
+        newFrame.SetFrame(oldFrame, mask);
+        Nucleotide->CoordsSetup( *newParm, Nucleotide->CoordsInfo() );
+        Nucleotide->AddFrame( newFrame ); // FIXME only works because REF_FRAME
+        delete newParm; // DEBUG
+      }
+    }
+  } // END is_monophosphate_
 
   return Nucleotide;
 }

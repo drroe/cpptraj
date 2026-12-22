@@ -21,6 +21,7 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
   std::string outfile = argIn.GetStringKey("out");
   bool is_3cap = argIn.hasKey("3cap");
   bool is_5cap = argIn.hasKey("5cap");
+  bool is_mono = argIn.hasKey("mono");
 
   std::string backbone = argIn.GetStringNext();
   std::string sugar    = argIn.GetStringNext();
@@ -49,6 +50,7 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
   // Set options
   modxna_.Set3cap( is_3cap );
   modxna_.Set5cap( is_5cap );
+  modxna_.SetMonophosphate( is_mono );
 
   // Info
   mprintf("    MODXNA: %s = backbone %s, sugar %s, base %s\n", name.c_str(), backbone.c_str(), sugar.c_str(), base.c_str());
@@ -59,6 +61,8 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
     mprintf("\tResidue will be 3'-terminal.\n");
   if (is_5cap)
     mprintf("\tResidue will be 5' terminal.\n");
+  if (is_mono) // FIXME only 5cap?
+    mprintf("\tResidue will be monophosphate.\n");
 
   DataSet_Coords* crdout = modxna_.RunModXNA(name, backbone, sugar, base);
   if (crdout == 0) return CpptrajState::ERR;
