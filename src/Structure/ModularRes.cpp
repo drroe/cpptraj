@@ -8,6 +8,7 @@
 #include "../Exec_Graft.h"
 #include "../FileName.h"
 #include "../StringRoutines.h"
+#include "Builder.h"
 #include <cstdlib> //getenv
 
 using namespace Cpptraj::Structure;
@@ -638,8 +639,8 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
   if (is_monophosphate_) {
     Topology const& Ntop = Nucleotide->Top();
     // Remove methyl. Add hydrogens.
-    int p_idx = Ntop.FindAtomInResidue(0, "P");
-    int op2_idx = Ntop.FindAtomInResidue(0, "OP2");
+    //int p_idx = Ntop.FindAtomInResidue(0, "P");
+    //int op2_idx = Ntop.FindAtomInResidue(0, "OP2");
     int op3_idx = Ntop.FindAtomInResidue(0, "OP3");
     if (op3_idx < 0) {
       mprinterr("Error: OP3 index not found in nucleotide.\n");
@@ -663,7 +664,8 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
       mask.SetMaskString(atomsToRemove);
       mask.InvertMaskExpression();
       Ntop.SetupIntegerMask( mask );
-      if (!mask.None()) {
+      //if (!mask.None()) {
+        // Strip unneeded atoms
         Frame oldFrame = Nucleotide->AllocateFrame();
         Nucleotide->GetFrame(0, oldFrame);
         Topology* newParm = Ntop.modifyStateByMask( mask );
@@ -671,10 +673,41 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
         Frame newFrame;
         newFrame.SetupFrameV(newParm->Atoms(), Nucleotide->CoordsInfo());
         newFrame.SetFrame(oldFrame, mask);
+        // Set up the builder
+        Cpptraj::Structure::Builder::Barray hasPosition(newParm->Natom(), true);
+        Cpptraj::Structure::Builder structureBuilder;
+        structureBuilder.SetDebug( 2 );
+        // Add the hydrogens
+        int hop2_idx = newParm->Natom();
+        newParm->AddTopAtom( Atom("HOP2", "H"), newParm->Res(0) );
+        int hop3_idx = newParm->Natom();
+        newParm->AddTopAtom( Atom("HOP3", "H"), newParm->Res(0) );
+        int op2_idx = newParm->FindAtomInResidue(0, "OP2");
+            op3_idx = newParm->FindAtomInResidue(0, "OP3");
+        newParm->AddBond( op2_idx, hop2_idx );
+        newParm->AddBond( op3_idx, hop3_idx );
+        Vec3 XYZ(0.0);
+        newFrame.AddVec3( XYZ );
+        newFrame.AddVec3( XYZ );
+        hasPosition.push_back( false );
+        hasPosition.push_back( false );
+        // generate internals 
+        if (structureBuilder.GenerateInternals(newFrame, *newParm, hasPosition)) {
+          mprinterr("Error: Generate internals for nucleotide failed.\n");
+          delete newParm;
+          return 0;
+        }
+        // build from internals
+        if (structureBuilder.BuildFromInternals(newFrame, *newParm, hasPosition)) {
+          mprinterr("Error: Build of nucleotide failed.\n");
+          delete newParm;
+          return 0;
+        }
+        // Update DataSet
         Nucleotide->CoordsSetup( *newParm, Nucleotide->CoordsInfo() );
         Nucleotide->AddFrame( newFrame ); // FIXME only works because REF_FRAME
         delete newParm; // DEBUG
-      }
+      //}
     }
   } // END is_monophosphate_
 
