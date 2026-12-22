@@ -1,4 +1,5 @@
 #include "DataIO_CIFdata.h"
+#include "AssociatedData_InChI.h"
 #include "CIFfile.h"
 #include "CpptrajStdio.h"
 #include "StringRoutines.h" // convertToDouble
@@ -128,7 +129,34 @@ int DataIO_CIFdata::ReadData(FileName const& fname, DataSetList& dsl, std::strin
     crdset->CoordsSetup( topIn, CoordinateInfo() );
     crdset->Allocate(DataSet::SizeArray(1, 1));
     crdset->AddFrame( frmIn );
-
+    // get the InChI string
+    CIFfile::DataBlock const& pdbx_chem_comp_descriptor = it->GetDataBlock("_pdbx_chem_comp_descriptor");
+    if (pdbx_chem_comp_descriptor.empty())
+      mprintf("Warning: No '_pdbx_chem_comp_descriptor' block in %s\n", it->DataName().c_str());
+    else {
+      int tcol = pdbx_chem_comp_descriptor.ColumnIndex("type");
+      if (tcol < 0)
+        mprintf("Warning: No 'type' column in '_pdbx_chem_comp_descriptor' block in %s\n", it->DataName().c_str());
+      int dcol =  pdbx_chem_comp_descriptor.ColumnIndex("descriptor");
+      if (dcol < 0)
+        mprintf("Warning: No 'descriptor' column in '_pdbx_chem_comp_descriptor' block in %s\n", it->DataName().c_str());
+      if (tcol > -1 && dcol > -1) {
+        std::string istr, ikey;
+        for (CIFfile::DataBlock::data_it line = pdbx_chem_comp_descriptor.begin();
+                                         line != pdbx_chem_comp_descriptor.end(); ++line)
+        {
+          if ( (*line)[tcol] == "InChIKey") ikey = (*line)[dcol];
+          if ( (*line)[tcol] == "InChI"   ) istr = (*line)[dcol];
+        }
+        Cpptraj::InChI IN(istr, ikey);
+        mprintf("DEBUG: InChI str %s, InChI key %s\n", IN.InChI_str().c_str(), IN.InChI_key().c_str());
+        if (!IN.empty()) {
+          AssociatedData_InChI ad;
+          ad.Set_InChI( IN );
+          crdset->AssociateData( &ad );
+        }
+      }
+    }
     // DEBUG - bail out 
     if (it - infile.begin() > 3) break; 
   }

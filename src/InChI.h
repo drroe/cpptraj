@@ -6,10 +6,15 @@ namespace Cpptraj {
 class InChI {
   public:
     InChI() {}
+    /// CONSTRUCTOR - string and key
+    InChI(std::string const& s, std::string const& k) : inchi_(s), inchikey_(k) {}
 
     std::string const& InChI_str() const { return inchi_; }
+    std::string const& InChI_key() const { return inchikey_; }
+    bool empty() const { return (inchi_.empty() && inchikey_.empty()); }
   private:
     std::string inchi_;
+    std::string inchikey_;
 };
 }
 #endif
