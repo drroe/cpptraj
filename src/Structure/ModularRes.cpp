@@ -539,14 +539,19 @@ DataSet_Coords* ModularRes::RunModXNA(std::string const& resnameIn,
   if (!is_5cap_) {
     has_bbcharge = true;
     addToMask(bb_atomsToStrip, fragment_bb->Top().Modxna().AtomNames(ModXNA_Info::HEADSTRIP));
-  } else {
-    if (is_3cap_) { // FIXME
-      // Special case: is_5cap and is_3cap active. To avoid having two O3' atoms,
-      //               rename the one that belongs to the backbone fragment.
+  }
+
+  if (is_5cap_) {
+    int sugar_o3p_idx = fragment_sugar->Top().FindAtomInResidue(0, "O3'");
+    if (sugar_o3p_idx > 0) {
+      // Special case: is_5cap active and sugar has O3' atom. To avoid having
+      //               two O3' atoms, rename the one that belongs to the
+      //               backbone fragment.
       int o3p_idx = fragment_bb->Top().FindAtomInResidue(0, "O3'");
       if (o3p_idx > -1) {
-        mprintf("Info: 3CAP and 5CAP active. Renaming backbone O3' to avoid clash with sugar O3'.\n");
-        fragment_bb->TopPtr()->SetAtom(o3p_idx).SetName("O3''");
+        mprintf("Info: 5CAP active and sugar has O3' atom.\n"
+                "Info: Renaming backbone O3' to avoid clash with sugar O3'.\n");
+        fragment_bb->TopPtr()->SetAtom(o3p_idx).SetName("OP3");
       }
     }
   }
