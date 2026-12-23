@@ -940,6 +940,7 @@ double Builder::ModelBondLength(int ai, int aj, Topology const& topIn) const {
   }
   Atom const& AI = topIn[ai];
   Atom const& AJ = topIn[aj];
+# ifdef CPPTRAJ_USE_LEAP_PI
   AtomType::HybridizationType hybridI = getAtomHybridization( AI, topIn.Atoms() );
   AtomType::HybridizationType hybridJ = getAtomHybridization( AJ, topIn.Atoms() );
 
@@ -973,6 +974,9 @@ double Builder::ModelBondLength(int ai, int aj, Topology const& topIn) const {
     else
       dist =  Atom::GetBondLength( AI.Element(), AJ.Element() );
   }
+# else /* CPPTRAJ_USE_LEAP_PI */
+  dist = Atom::GetBondLength( AI.Element(), AJ.Element() );
+# endif
   return dist;
 }
 
