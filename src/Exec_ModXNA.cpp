@@ -1,5 +1,6 @@
 #include "Exec_ModXNA.h"
 #include "CpptrajStdio.h"
+#include "InChI.h"
 
 // Exec_ModXNA::Help()
 void Exec_ModXNA::Help() const
@@ -66,6 +67,12 @@ Exec::RetType Exec_ModXNA::Execute(CpptrajState& State, ArgList& argIn)
 
   DataSet_Coords* crdout = modxna_.RunModXNA(name, backbone, sugar, base);
   if (crdout == 0) return CpptrajState::ERR;
+# ifdef HASLIBINCHI
+  Cpptraj::InChI INCHI;
+  Frame frm = crdout->AllocateFrame();
+  crdout->GetFrame(0, frm);
+  INCHI.SetFromCoords(crdout->Top(), frm);
+# endif
   if (modxna_.MoveResSetsToDSL(State.DSL())) return CpptrajState::ERR;
 
   return CpptrajState::OK;
