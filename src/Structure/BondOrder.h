@@ -2,6 +2,7 @@
 #define INC_STRUCTURE_BONDORDER_H
 #include <vector>
 #include "../Atom.h"
+class BondArray;
 class Frame;
 class Topology;
 namespace Cpptraj {
@@ -16,19 +17,30 @@ class BondOrder {
     class BondState {
       public:
         BondState() : a1_(-1), a2_(-1), order_(UNKNOWN_ORDER) {}
+        BondState(int a1, int a2, BondType order) :
+          a1_(a1), a2_(a2), order_(order) {}
+
+        int A1() const { return a1_; }
+        int A2() const { return a2_; }
+        BondType Order() const { return order_; }
       private:
         int a1_;
         int a2_;
         BondType order_;
     };
 
-    typedef std::vector<BondState> BondArray;
+    typedef std::vector<BondState> BArray;
+    typedef std::vector<int> Iarray;
 
     int DetermineBondOrders(Topology const&, Frame const&);
   private:
-    int valenceFromElement(Atom::AtomicElementType);
+    static const char* BondTypeStr_[];
 
-    BondArray bonds_;
+    static int valenceFromElement(Atom::AtomicElementType);
+    static int adjustValence(int&, Atom const&);
+    int determine_orders(Topology const&, BondArray const&, Frame const&, Iarray const&);
+
+    BArray bonds_;
 };
 }
 }
