@@ -87,7 +87,44 @@ int BondOrder::DetermineBondOrders(Topology const& topIn, Frame const& frameIn)
   }
   // Loop over heavy atom bonds
   bonds_.clear();
-  determine_orders(topIn, topIn.Bonds(), frameIn, Deficits);
+  //determine_orders(topIn, topIn.Bonds(), frameIn, Deficits);
+
+  for (int iat = 0; iat != topIn.Natom(); iat++)
+  {
+    Atom const& atom = topIn[iat];
+    if (atom.Element() == Atom::HYDROGEN) continue;
+    if (Deficits[iat] == 0) {
+      for (Atom::bond_iterator bat = atom.bondbegin(); bat != atom.bondend(); ++bat) {
+        if (iat < *bat) {
+          if (Deficits[*bat] == 0)
+            bonds_.push_back( BondState(iat, *bat, SINGLE) );
+          else {
+            mprintf("DEBUG: Bond %s (%i) -- %s (%i)\n",
+                    topIn.AtomMaskName(iat).c_str(), Deficits[iat],
+                    topIn.AtomMaskName(*bat).c_str(), Deficits[*bat]);
+            bonds_.push_back( BondState(iat, *bat, UNKNOWN_ORDER ) );
+          }
+        }
+      }
+    } else {
+      // Atom has a deficit
+      for (Atom::bond_iterator bat = atom.bondbegin(); bat != atom.bondend(); ++bat) {
+        if (iat < *bat) {
+          mprintf("DEBUG: Deficit Bond %s (%i) -- %s (%i)\n",
+                  topIn.AtomMaskName(iat).c_str(), Deficits[iat],
+                  topIn.AtomMaskName(*bat).c_str(), Deficits[*bat]);
+          bonds_.push_back( BondState(iat, *bat, UNKNOWN_ORDER ) );
+        }
+      }
+    }
+  }
+
+  for (BArray::const_iterator it = bonds_.begin(); it != bonds_.end(); ++it) {
+    mprintf("DEBUG: Bond %s (%i) -- %s (%i) %s\n",
+            topIn.AtomMaskName(it->A1()).c_str(), Deficits[it->A1()],
+            topIn.AtomMaskName(it->A2()).c_str(), Deficits[it->A2()],
+            BondTypeStr_[it->Order()]);
+  }
 
   return 0;
 }
@@ -116,11 +153,5 @@ int BondOrder::determine_orders(Topology const& topIn, BondArray const& bondsIn,
     }
   }
 
-  for (BArray::const_iterator it = bonds_.begin(); it != bonds_.end(); ++it) {
-    mprintf("DEBUG: Bond %s (%i) -- %s (%i) %s\n",
-            topIn.AtomMaskName(it->A1()).c_str(), Deficits[it->A1()],
-            topIn.AtomMaskName(it->A2()).c_str(), Deficits[it->A2()],
-            BondTypeStr_[it->Order()]);
-  }
   return 0;
 }
