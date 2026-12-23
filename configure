@@ -244,9 +244,10 @@ LCUDA=12
 LHIP=13
 LOPENMM=14
 LHDF5=15
-LSANDER=16  # Make sure this comes last to avoid pulling in unnecessary symbols
+LINCHI=16
+LSANDER=17  # Make sure this comes last to avoid pulling in unnecessary symbols
 # Total number of external libraries
-NLIB=17
+NLIB=18
 
 # LIB_STAT = Library status:
 #   off       : Do not use library.
@@ -408,6 +409,15 @@ LIB_STTC[$LOPENMM]=''
 LIB_D_ON[$LOPENMM]='-DHAS_OPENMM'
 LIB_DOFF[$LOPENMM]=''
 LIB_TYPE[$LOPENMM]='cpp'
+
+LIB_STAT[$LINCHI]='optional'
+LIB_CKEY[$LINCHI]='inchi'
+LIB_HOME[$LINCHI]=''
+LIB_FLAG[$LINCHI]='-linchi'
+LIB_STTC[$LINCHI]='libinchi.a'
+LIB_D_ON[$LINCHI]='-DHASLIBINCHI'
+LIB_DOFF[$LINCHI]=''
+LIB_TYPE[$LINCHI]='ld'
 
 for ((i=0; i < $NLIB; i++)) ; do
   LIB_LINK[$i]='dynamic'
@@ -614,6 +624,26 @@ CheckRebuild() {
 }
 
 # ===== LIBRARY TESTS ==========================================================
+TestLibinchi() {
+  cat > testp.cpp <<EOF
+#include <cstdio>
+#include "inchi_api.h"
+int main() {  inchi_Atom atom; atom.x = 1;  printf("Testing\n"); return 0; }
+EOF
+  TestProgram silent "  Checking InChI" "$CXX" "$CXXFLAGS ${LIB_INCL[$LINCHI]}" testp.cpp "${LIB_FLAG[$LINCHI]}"
+  if [ $? -ne 0 ] ; then
+    if [ "${LIB_STAT[$LINCHI]}" = 'enabled' ] ; then
+      ErrMsg "Could not build with specified LibInChI."
+      exit 1
+    else
+      echo "No LibInChI available."
+      LIB_STAT[$LINCHI]='off'
+    fi
+  else
+    echo " found."
+  fi
+}
+
 TestBzlib() {
   cat > testp.cpp <<EOF
 #include <cstdio>
@@ -1353,6 +1383,7 @@ TestLibraries() {
   if [ "${LIB_TEST[$LCUDA]}" = 'yes'     ] ; then TestCuda ; fi
   if [ "${LIB_TEST[$LHIP]}" = 'yes'      ] ; then TestHip ; fi
   if [ "${LIB_TEST[$LOPENMM]}" = 'yes'   ] ; then TestOpenMM ; fi
+  if [ "${LIB_TEST[$LINCHI]}" = 'yes'   ] ; then TestLibinchi ; fi
 }
 
 #-------------------------------------------------------------------------------
