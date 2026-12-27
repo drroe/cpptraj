@@ -33,7 +33,8 @@ class BondOrder {
     // -------------------------------------------
     class AtomState {
       public:
-        AtomState() {}
+        AtomState() : elt_(Atom::UNKNOWN_ELEMENT) {}
+        AtomState(Atom::AtomicElementType a) : elt_(a) {}
 
         unsigned int BondedNumber() const { return bonds_.size(); }
       private:

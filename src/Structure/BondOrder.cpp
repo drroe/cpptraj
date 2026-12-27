@@ -75,6 +75,15 @@ int BondOrder::DetermineBondOrders(Topology const& topIn, Frame const& frameIn) 
 
 /** Determine bond orders using the method of Zhang et al J. Chem. Inform. 2012 */
 int BondOrder::determineBondOrders_ZhangEtAl(Topology const& topIn, Frame const& frameIn) {
+  // Load up the atoms
+  typedef std::vector<AtomState> Aarray;
+  Aarray Atoms;
+  Atoms.reserve( topIn.Natom() );
+
+  for (Topology::atom_iterator at = topIn.begin(); at != topIn.end(); ++at)
+  {
+    Atoms.push_back( at->Element() );
+  }
 
   return 0;
 }
