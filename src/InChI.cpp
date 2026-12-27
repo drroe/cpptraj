@@ -1,6 +1,7 @@
 #include "InChI.h"
-#include <vector>
+#include "CpptrajStdio.h"
 #ifdef HASLIBINCHI
+#include <vector>
 #include "inchi_api.h"
 #include "Topology.h"
 #include "Structure/BondOrder.h"
@@ -28,7 +29,7 @@ int InChI::SetFromCoords(Topology const& topIn, Frame const& frameIn)
   Cpptraj::Structure::BondOrder BO;
   if (BO.DetermineBondOrders(topIn, frameIn)) return 1;
 # else
-  mprinerr("Error: Cpptraj was compiled without LIBINCHI - cannot determine InChI strings.\n");
+  mprinterr("Error: Cpptraj was compiled without LIBINCHI - cannot determine InChI strings.\n");
   return 1;
 # endif
   return 0;
