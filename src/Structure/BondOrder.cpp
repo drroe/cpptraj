@@ -68,7 +68,19 @@ int BondOrder::adjustValence(int& valence, Atom const& atomIn)
   return 0;
 }
 
-int BondOrder::DetermineBondOrders(Topology const& topIn, Frame const& frameIn)
+/** Entry for determining bond orders. */
+int BondOrder::DetermineBondOrders(Topology const& topIn, Frame const& frameIn) {
+  return determineBondOrders_ZhangEtAl(topIn, frameIn);
+}
+
+/** Determine bond orders using the method of Zhang et al J. Chem. Inform. 2012 */
+int BondOrder::determineBondOrders_ZhangEtAl(Topology const& topIn, Frame const& frameIn) {
+
+  return 0;
+}
+
+/** Detrmine bond orders via covalent deficits */
+int BondOrder::determineBondOrders_deficit(Topology const& topIn, Frame const& frameIn)
 {
   Iarray Deficits( topIn.Natom(), -1 );
 

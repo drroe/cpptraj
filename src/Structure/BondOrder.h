@@ -13,7 +13,7 @@ class BondOrder {
     BondOrder();
 
     enum BondType {SINGLE=0, DOUBLE, TRIPLE, UNKNOWN_ORDER};
-
+    // -------------------------------------------
     class BondState {
       public:
         BondState() : a1_(-1), a2_(-1), order_(UNKNOWN_ORDER) {}
@@ -30,6 +30,18 @@ class BondOrder {
     };
 
     typedef std::vector<BondState> BArray;
+    // -------------------------------------------
+    class AtomState {
+      public:
+        AtomState() {}
+
+        unsigned int BondedNumber() const { return bonds_.size(); }
+      private:
+        BArray bonds_;
+        Atom::AtomicElementType elt_;
+    };
+    // -------------------------------------------
+
     typedef std::vector<int> Iarray;
 
     int DetermineBondOrders(Topology const&, Frame const&);
@@ -39,6 +51,9 @@ class BondOrder {
     static int valenceFromElement(Atom::AtomicElementType);
     static int adjustValence(int&, Atom const&);
     int determine_orders(Topology const&, BondArray const&, Frame const&, Iarray const&);
+
+    int determineBondOrders_ZhangEtAl(Topology const&, Frame const&);
+    int determineBondOrders_deficit(Topology const&, Frame const&);
 
     BArray bonds_;
 };
