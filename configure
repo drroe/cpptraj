@@ -55,7 +55,7 @@ UsageFull() {
   echo "    -makerl            : Have cpptraj build its own readline."
   echo "    --libdir=<dir>     : Look for libraries in <dir> (useful to point to e.g. a previous CPPTRAJ install."
   echo "    --with-eigen=<dir> : Look for Eigen headers in <dir> (required for MDANCE)."
-  echo "    Libraries: netcdf pnetcdf zlib bzlib blas lapack arpack fftw3 readline sanderlib xdrfile tng openmm"
+  echo "    Libraries: netcdf pnetcdf zlib bzlib blas lapack arpack fftw3 readline sanderlib xdrfile tng openmm inchi"
   echo "    Note: pnetcdf is needed for writing NetCDF trajectories with MPI."
   echo "  LINKING OPTIONS"
   echo "    -static        : Use static linking."
@@ -639,8 +639,6 @@ EOF
       echo "No LibInChI available."
       LIB_STAT[$LINCHI]='off'
     fi
-  else
-    echo " found."
   fi
 }
 
